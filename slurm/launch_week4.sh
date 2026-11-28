@@ -31,7 +31,7 @@ if [[ "${1:-}" == "--smoke" ]]; then
           --steps_h 100 --steps_l 120 --cf_samples_per_round 1 --text_mode hash --seed "${seed}"
       done
       for lam in 0.0 0.1; do
-        for ch in act act_label; do
+        for ch in act act_label route; do
           "${PY}" run_iil.py --task stack --variant "${variant}" --channel "${ch}" \
             --demos "${WORK}/demos_stack_${variant}.pt" \
             --bc_dir "${WORK}/ckpt/stack_${variant}_seed${seed}" \
