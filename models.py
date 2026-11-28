@@ -27,12 +27,14 @@ INSTR_TOKENS: tuple[str, ...] = (
 _TOK_TO_IDX = {w: i for i, w in enumerate(INSTR_TOKENS)}
 
 
-def slot_gate_targets(vocab: list[str]) -> torch.Tensor:
+def slot_gate_targets(vocab: list[str], mode: str = "full") -> torch.Tensor:
     """(V, 2) target slot indices for pi_l's (src, dst) gate, -1 where unsupervised.
 
     Slots are the cubes in COLORS order (matching the state layout) plus the goal
     anchor. Targets come from the objects named in the subgoal text only:
     pick c -> (c, c); stack x on y -> (x, y); put x in b bin -> (x, anchor).
+    mode "pick" supervises only pick subgoals; mode "dst" supervises pick subgoals
+    and only the dst slot of place subgoals (src is left to the diffusion loss).
     """
     slot = {c: i for i, c in enumerate(COLORS)}
     anchor = len(COLORS)
@@ -45,6 +47,13 @@ def slot_gate_targets(vocab: list[str]) -> torch.Tensor:
             out[i] = torch.tensor([slot[parts[1]], slot[parts[3]]])
         elif parts[0] == "put" and parts[1] in slot:
             out[i] = torch.tensor([slot[parts[1]], anchor])
+        else:
+            continue
+        if parts[0] != "pick":
+            if mode == "pick":
+                out[i] = -1
+            elif mode == "dst":
+                out[i, 0] = -1
     return out
 
 
@@ -513,7 +522,9 @@ class HierarchicalAgent:
         # Auxiliary supervision for pi_l's slot gate (see slot_gate_targets). Set the
         # env var CSC2626_GATE_AUX=0 to disable for A/B comparisons.
         self.gate_aux_weight = float(os.environ.get("CSC2626_GATE_AUX", "0.1"))
-        self.gate_targets = slot_gate_targets(self.vocab).to(device)
+        self.gate_targets = slot_gate_targets(
+            self.vocab, os.environ.get("CSC2626_GATE_AUX_MODE", "full")
+        ).to(device)
 
         self.normalizer = StateActionNormalizer()
         self.ema_rate = 0.995
