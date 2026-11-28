@@ -107,3 +107,54 @@ Noise up to p=0.3 has little effect so far. The only consistent trend is ROUTE o
 (about 100 labels vs 6,400 demo examples), and a wrong switch lasts one 4-step chunk before
 pi_h re-predicts. Re-run this sweep after the sticky-correction and oversampling fixes,
 when a wrong answer will have more weight.
+
+## Slot-gate fix A/B (branch `slot-gate-fix`, commit 617f431)
+
+Prototype of the fix above: an auxiliary cross-entropy on the `slot_gate` logits
+(weight 0.1, `CSC2626_GATE_AUX`), targets parsed from the subgoal text. Full replica of
+the pilot: new BC checkpoints, 4 variants x 5 seeds, same loop, same eval seeds.
+Outputs in `/scratch/dyyjkd/csc2626/{checkpoints,results,summary}_gatefix`.
+
+Collapses (rounds 1-5 with success <= 0.05 / collapsed final checkpoints), stack/exec:
+
+| | BC | LANG | ACT λ=0 | ACT λ=0.1 | ROUTE λ=0 | ROUTE λ=0.1 |
+|---|---|---|---|---|---|---|
+| original | 5/1 | 0/0 | 7/1 | 5/0 | 4/1 | 2/1 |
+| gate fix | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 |
+
+No variant has a collapsed round with the fix, and all 120 gate-fix final checkpoints pass
+`tools/check_slot_gate.py`. With the fix, place subgoals also select the held cube and the
+target ("stack red on green" -> red/green). Before, even healthy checkpoints often
+selected only one of them ("stack blue on red" -> green/green on stack/exec).
+
+BC round 0 (100 eval episodes, mean of 5 seeds; p is a paired t-test over seeds):
+
+| Variant | original | gate fix | p |
+|---|---|---|---|
+| stack/semantic | 0.44 | 0.37 | 0.17 |
+| stack/exec | 0.15 | 0.36 | 0.02 |
+| sort/semantic | 0.20 | 0.21 | 0.45 |
+| sort/exec | 0.52 | 0.49 | 0.19 |
+
+Final success after 5 rounds (mean of 5 seeds):
+
+| Variant | BC | LANG | ACT λ=0 | ACT λ=0.1 | ROUTE λ=0 | ROUTE λ=0.1 |
+|---|---|---|---|---|---|---|
+| stack/semantic | 0.37 | 0.39 | 0.29 | 0.36 | 0.39 | 0.40 |
+| stack/exec | 0.36 | 0.54 | **0.58** | 0.53 | 0.55 | 0.56 |
+| sort/semantic | 0.21 | 0.22 | 0.25 | 0.24 | 0.22 | 0.23 |
+| sort/exec | 0.49 | 0.54 | 0.53 | 0.51 | **0.56** | 0.52 |
+
+- stack/exec improves for every channel (+0.03 to +0.21). The ACT lead over LANG there
+  mostly disappears (λ=0: 0.58 vs 0.54, p=0.10; λ=0.1: 0.53 vs 0.54).
+- stack/semantic: LANG beats ACT at λ=0 (0.39 vs 0.29, p=0.014). BC and LANG are 0.07-0.08
+  lower than in the original pilot. Not significant over seeds, but see the weight sweep below.
+- ROUTE is within 0.03 of the best channel in every variant and cost setting.
+- ROUTE escalates less on stack/exec (14-15% of queries vs 33-37% before) and confirms more
+  (35-36% vs 16-25%). Recovery switches are still 94-95% of its switches there.
+- The language-fixable share of BC failures on stack/exec is unchanged (0.34 vs 0.31). So the
+  stale-subgoal recovery effect is not caused by the gate bug.
+
+Implication: once pi_l stops collapsing, stack/exec no longer separates the channels. Most
+of its remaining failures are language-fixable recovery cases. If we want an exec variant
+where ACT clearly wins, the recovery fix (regrasp demos or resetting prev_z) matters more now.
