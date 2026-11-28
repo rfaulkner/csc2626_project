@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from dataclasses import dataclass, field
 import json
 import os
 
@@ -56,6 +57,68 @@ def counterfactual_would_fail(
             if bool(term[0]) or bool(trunc[0]) or steps >= max_steps:
                 return True
     return True
+
+
+@dataclass
+class Takeover:
+    """Outcome of one expert action takeover."""
+
+    obs: torch.Tensor
+    steps: int  # episode step counter after the takeover
+    k_steps: int  # expert steps actually executed (cost = fixed + lam * k_steps)
+    subgoal_done: bool
+    episode_done: bool
+    states: list[torch.Tensor] = field(default_factory=list)
+    z_idxs: list[int] = field(default_factory=list)
+    actions: list[np.ndarray] = field(default_factory=list)
+
+
+def takeover_step_budget(
+    round_budget: float, spent: float, lam: float, k_max: int, fixed_cost: float = 1.0
+) -> int:
+    """Max expert steps affordable after paying `fixed_cost` on top of `spent`."""
+    if lam <= 0.0:
+        return k_max
+    return min(k_max, int((round_budget - spent - fixed_cost + 1e-9) // lam))
+
+
+def expert_takeover(
+    env,
+    obs,
+    act_expert: ScriptedPickPlaceExpert,
+    agent: HierarchicalAgent,
+    z_star: str,
+    k_budget: int,
+    steps: int,
+    max_steps: int,
+) -> Takeover:
+    """Let the scripted expert drive toward `z_star` for at most `k_budget` steps.
+
+    Stops early when z_star is achieved, the task succeeds, or the episode ends.
+    The visited (state, z, action) tuples are returned for aggregation into D_l.
+    """
+    u = env.unwrapped
+    act_expert.reset()
+    z_idx = agent.subgoal_to_idx[z_star]
+    tk = Takeover(obs=obs, steps=steps, k_steps=0, subgoal_done=False, episode_done=False)
+    while tk.k_steps < k_budget and tk.steps < max_steps:
+        a_star = act_expert.act(env, z_star)
+        tk.states.append(tk.obs[0].float().cpu())
+        tk.z_idxs.append(z_idx)
+        tk.actions.append(a_star)
+        tk.obs, _, term, trunc, info = env.step(a_star)
+        tk.steps += 1
+        tk.k_steps += 1
+        if bool(info["success"][0].item()):
+            tk.episode_done = True
+            break
+        if u.is_subgoal_achieved(z_star):
+            tk.subgoal_done = True
+            break
+        if bool(term[0]) or bool(trunc[0]):
+            tk.episode_done = True
+            break
+    return tk
 
 
 def run_interaction_round(
@@ -138,43 +201,22 @@ def run_interaction_round(
                         new_dh_prev.append(agent.encode_prev_subgoal(oracle_prev))
                         new_dh_tgt.append(agent.subgoal_to_idx[z_star])
 
-                    k_budget = (
-                        k_max
-                        if lam <= 0.0
-                        else min(k_max, int((round_budget - spent - 1.0 + 1e-9) // lam))
+                    k_budget = takeover_step_budget(round_budget, spent, lam, k_max)
+                    tk = expert_takeover(
+                        env, obs, act_expert, agent, z_star, k_budget, steps, max_steps
                     )
-                    act_expert.reset()
-                    tk_states, tk_z, tk_acts = [], [], []
-                    k_steps = 0
-                    z_idx = agent.subgoal_to_idx[z_star]
-                    done_ep = False
-                    while k_steps < k_budget and steps < max_steps:
-                        a_star = act_expert.act(env, z_star)
-                        tk_states.append(obs[0].float().cpu())
-                        tk_z.append(z_idx)
-                        tk_acts.append(a_star)
-                        obs, _, term, trunc, info = env.step(a_star)
-                        steps += 1
-                        k_steps += 1
-                        if bool(info["success"][0].item()):
-                            done_ep = True
-                            break
-                        if u.is_subgoal_achieved(z_star):
-                            prev_z = z_star
-                            active_z = None
-                            break
-                        if bool(term[0]) or bool(trunc[0]):
-                            done_ep = True
-                            break
-
-                    spent += 1.0 + lam * k_steps
-                    if tk_acts:
-                        new_dl_s.append(torch.stack(tk_states, dim=0))
-                        new_dl_z.extend(tk_z)
+                    obs, steps = tk.obs, tk.steps
+                    if tk.subgoal_done:
+                        prev_z = z_star
+                        active_z = None
+                    spent += 1.0 + lam * tk.k_steps
+                    if tk.actions:
+                        new_dl_s.append(torch.stack(tk.states, dim=0))
+                        new_dl_z.extend(tk.z_idxs)
                         new_dl_chunks.append(
-                            build_chunks_within_subgoal(tk_acts, tk_z, agent.horizon)
+                            build_chunks_within_subgoal(tk.actions, tk.z_idxs, agent.horizon)
                         )
-                    if done_ep or steps >= max_steps:
+                    if tk.episode_done or steps >= max_steps:
                         break
                     continue
 
