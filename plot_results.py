@@ -404,6 +404,40 @@ def main():
     if route_lines:
         md_lines.extend(["", "## ROUTE vs LANG / ACT (Welch's t-test vs ROUTE)", "", *route_lines])
 
+    # RQ2 support: how the three failure labels compare on the BC policy (round 0).
+    attr_rows = []
+    for task, variant in sorted({(k[0], k[1]) for k in grouped}):
+        r0 = [
+            runs[0]
+            for (tk, vr, ch, _, _), seeds in grouped.items()
+            if (tk, vr, ch) == (task, variant, "bc")
+            for runs in seeds.values()
+        ]
+        # bc runs are broadcast across lambdas; keep one row per seed.
+        r0 = list({r["seed"]: r for r in r0}.values())
+        r0 = [r for r in r0 if r.get("sem_fail_div") not in (None, "")]
+        if not r0:
+            continue
+        def m(col):
+            vals = [float(r[col]) for r in r0 if r.get(col) not in (None, "", "nan")]
+            return float(np.mean(vals)) if vals else float("nan")
+        attr_rows.append(
+            f"| {task} | {variant} | {len(r0)} | {m('success'):.2f} | {m('semantic_fail_rate'):.2f} "
+            f"| {m('sem_fail_div'):.2f} | {m('sem_fail_cf'):.2f} | {m('cf_div_agree'):.2f} |"
+        )
+    if attr_rows:
+        md_lines.extend([
+            "",
+            "## BC failure attribution (round 0, mean over seeds)",
+            "",
+            "Semantic failure rate under each label, as a fraction of all eval episodes.",
+            "Agree = fraction of re-run failures where the root-cause and language-fixable labels match.",
+            "",
+            "| Task | Variant | Seeds | Success | Sem (35% rule) | Sem (root) | Sem (lang-fix) | Agree |",
+            "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+            *attr_rows,
+        ])
+
     route_actions = load_route_actions(args.results_dir)
     if route_actions:
         md_lines.extend([
