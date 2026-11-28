@@ -20,7 +20,7 @@ export PYTHONUNBUFFERED=1
 # shellcheck disable=SC1091
 source .venv/bin/activate
 
-echo "host=$(hostname) job=${SLURM_JOB_ID:-local} array=${SLURM_ARRAY_TASK_ID:-none} commit=$(git rev-parse --short HEAD)"
+echo "host=$(hostname) job=${SLURM_JOB_ID:-local} array=${SLURM_ARRAY_TASK_ID:-none} commit=$(git rev-parse --short HEAD 2>/dev/null || cat GIT_COMMIT 2>/dev/null)"
 
 # Run up to PARALLEL commands concurrently; call `wait_all` at the end.
 PARALLEL="${PARALLEL:-3}"

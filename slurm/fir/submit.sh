@@ -22,6 +22,7 @@ if [[ ! -d "${SNAP}" ]]; then
   git -C "${REPO_ROOT}" archive HEAD -- . ':(exclude)results' ':(exclude)checkpoints' \
     | tar -x -C "${SNAP}.tmp"
   ln -s "$(readlink -f "${REPO_ROOT}/.venv")" "${SNAP}.tmp/.venv"
+  echo "${SHA}" > "${SNAP}.tmp/GIT_COMMIT"
   mv "${SNAP}.tmp" "${SNAP}"
 fi
 mkdir -p "/scratch/${USER}/csc2626/logs"
