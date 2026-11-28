@@ -212,3 +212,26 @@ Final success, mean of 5 seeds:
   stays at 0.35 here, so its D_h corrections did not teach pi_h the recovery. This may change
   with sticky corrections and oversampling.
 - Sort is still flat for every channel.
+
+### Noisy oracle with dst mode (3 seeds, original loop)
+
+Final success (seeds 0-2; p=0 is the dst pilot restricted to the same seeds):
+
+| Variant | Channel | p=0 | p=0.1 | p=0.2 | p=0.3 |
+|---|---|---|---|---|---|
+| stack/semantic | LANG | 0.56 | 0.55 | 0.56 | 0.54 |
+| stack/semantic | ROUTE λ=0.1 | 0.46 | 0.52 | 0.50 | 0.51 |
+| stack/exec | LANG | 0.31 | 0.37 | 0.30 | 0.31 |
+| stack/exec | ROUTE λ=0.1 | 0.54 | 0.45 | 0.45 | 0.40 |
+| sort/semantic | LANG | 0.20 | 0.22 | 0.20 | 0.21 |
+| sort/semantic | ROUTE λ=0.1 | 0.25 | 0.20 | 0.19 | 0.23 |
+| sort/exec | LANG | 0.56 | 0.55 | 0.50 | 0.51 |
+| sort/exec | ROUTE λ=0.1 | 0.54 | 0.52 | 0.58 | 0.56 |
+
+Same picture as the sweep on the old checkpoints. LANG is unaffected (noisy labels are under 1%
+of D_h). ROUTE on stack/exec is the only clear trend (0.54 -> 0.40). There a wrong answer
+triggers a switch away from a correct subgoal instead of a confirm or an escalation. At p=0.3,
+58% of its queries are switches but the learner was wrong in only 42%. The escalation share
+falls from 18% to 14-17%. This is the expected weakness of language-first routing. Re-run after
+the sticky-correction and oversampling fixes, which give each answer more weight.
+Plots: `/scratch/dyyjkd/csc2626/summary_gatedst/noise_sweep_*.png`.
