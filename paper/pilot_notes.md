@@ -158,3 +158,20 @@ Final success after 5 rounds (mean of 5 seeds):
 Implication: once pi_l stops collapsing, stack/exec no longer separates the channels. Most
 of its remaining failures are language-fixable recovery cases. If we want an exec variant
 where ACT clearly wins, the recovery fix (regrasp demos or resetting prev_z) matters more now.
+
+### Aux-loss weight sweep (BC only, 100 eval episodes, 5 seeds)
+
+| Variant | w=0 | w=0.03 | w=0.1 | w=0.3 |
+|---|---|---|---|---|
+| stack/semantic | 0.44 | 0.40 | 0.37 | 0.36 |
+| stack/exec | 0.15 | 0.44 | 0.36 | 0.44 |
+| sort/semantic | 0.20 | 0.16 | 0.21 | 0.18 |
+| sort/exec | 0.52 | 0.47 | 0.49 | 0.45 |
+
+Any positive weight fixes stack/exec (+0.21 to +0.29, paired p <= 0.017) and no checkpoint
+has a gate error. The weight itself matters little. Every weight costs 0.04-0.07 on
+stack/semantic and sort/exec (not significant per weight, but the sign is the same each time).
+Healthy original checkpoints put both slots on the place target ("put red in red bin" ->
+anchor/anchor), so the place-subgoal src target is the likely cause. A follow-up compares
+supervising only pick subgoals (`CSC2626_GATE_AUX_MODE=pick`) and pick plus the place
+target only (`dst`). Outputs in `/scratch/dyyjkd/csc2626/checkpoints_gatesweep`.
