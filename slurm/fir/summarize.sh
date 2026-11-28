@@ -7,7 +7,7 @@
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=8G
 
-# Aggregate RESULTS_ROOT into ${WORK}/summary_yj. Submit: sbatch slurm/fir/summarize.sh
+# Aggregate RESULTS_ROOT into SUMMARY_DIR (default ${WORK}/summary_yj). Submit: sbatch slurm/fir/summarize.sh
 
 source slurm/fir/common.sh
-python plot_results.py --results_dir "${RESULTS_ROOT}" --out_dir "${WORK}/summary_yj"
+python plot_results.py --results_dir "${RESULTS_ROOT}" --out_dir "${SUMMARY_DIR:-${WORK}/summary_yj}"
