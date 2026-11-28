@@ -11,7 +11,7 @@
 
 # BC pretraining + competence check + gate calibration from the committed demos.
 # Array index = variant * 5 + seed over (stack/semantic, stack/exec, sort/semantic, sort/exec).
-# Submit from the repo root: sbatch slurm/fir/10_bc.sh
+# Submit: bash slurm/fir/submit.sh slurm/fir/10_bc.sh
 
 source slurm/fir/common.sh
 decode_index "${SLURM_ARRAY_TASK_ID:-0}"

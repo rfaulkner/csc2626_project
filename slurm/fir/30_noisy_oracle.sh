@@ -6,19 +6,21 @@
 #SBATCH --array=0-11
 #SBATCH --time=05:00:00
 #SBATCH --gres=gpu:nvidia_h100_80gb_hbm3_1g.10gb:1
-#SBATCH --cpus-per-task=4
-#SBATCH --mem=24G
+#SBATCH --cpus-per-task=6
+#SBATCH --mem=32G
 
 # Noisy language oracle: LANG and ROUTE with z* corrupted with prob p.
 # Needs the matching BC checkpoint (10_bc.sh). Default: 4 variants x 3 seeds.
-# Submit: sbatch slurm/fir/30_noisy_oracle.sh
+# Submit: bash slurm/fir/submit.sh slurm/fir/30_noisy_oracle.sh
 
+PARALLEL="${PARALLEL:-6}"
 source slurm/fir/common.sh
 N_SEEDS="${N_SEEDS:-3}" decode_index "${SLURM_ARRAY_TASK_ID:-0}"
 readonly BUDGET="${BUDGET:-100}"
 readonly LAM="${LAM:-0.1}"
 readonly NOISES="${NOISES:-0.1 0.2 0.3}"
 readonly BC_DIR="${CKPT_ROOT}/${TASK}_${VARIANT}_seed${SEED}"
+[[ -f "${BC_DIR}/bc_ckpt.pt" ]] || { echo "missing BC checkpoint ${BC_DIR}" >&2; exit 1; }
 
 run_cond() {
   local ch="$1" lam="$2" p="$3"

@@ -6,18 +6,20 @@
 #SBATCH --array=0-11
 #SBATCH --time=05:00:00
 #SBATCH --gres=gpu:nvidia_h100_80gb_hbm3_1g.10gb:1
-#SBATCH --cpus-per-task=4
-#SBATCH --mem=24G
+#SBATCH --cpus-per-task=6
+#SBATCH --mem=32G
 
 # ROUTE vs LANG vs ACT at a matched budget on one (task, variant, seed).
 # Default array covers 4 variants x 3 seeds (N_SEEDS=3).
-# Submit: sbatch --export=ALL,N_SEEDS=3 slurm/fir/20_route_pilot.sh
+# Submit: bash slurm/fir/submit.sh slurm/fir/20_route_pilot.sh
 
+PARALLEL="${PARALLEL:-5}"
 source slurm/fir/common.sh
 N_SEEDS="${N_SEEDS:-3}" decode_index "${SLURM_ARRAY_TASK_ID:-0}"
 readonly BUDGET="${BUDGET:-100}"
 readonly LAMS="${LAMS:-0.0 0.1}"
 readonly BC_DIR="${CKPT_ROOT}/${TASK}_${VARIANT}_seed${SEED}"
+[[ -f "${BC_DIR}/bc_ckpt.pt" ]] || { echo "missing BC checkpoint ${BC_DIR}" >&2; exit 1; }
 
 run_cond() {
   local ch="$1" lam="$2"
