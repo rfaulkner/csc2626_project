@@ -11,13 +11,13 @@ import os
 import numpy as np
 import torch
 
+from attribution import evaluate_policy_attributed
 from collect_demos import build_chunks_within_subgoal
 from envs import NONE_SUBGOAL, make_env
 from expert import LanguageOracle, ScriptedPickPlaceExpert
 from gate import GateThresholds
 from models import HierarchicalAgent
 from train_bc import (
-    evaluate_policy,
     set_seed,
     train_on_datasets,
     unpack_demo_datasets,
@@ -336,6 +336,17 @@ def main():
     p.add_argument("--steps_l", type=int, default=4000)
     p.add_argument("--batch_size", type=int, default=256)
     p.add_argument("--cf_samples_per_round", type=int, default=8)
+    p.add_argument(
+        "--attr_cf_max",
+        type=int,
+        default=100,
+        help="Failed eval episodes re-run with oracle pi_h (round 0 and final round).",
+    )
+    p.add_argument(
+        "--attr_cf_every_round",
+        action="store_true",
+        help="Also run the counterfactual attribution on intermediate rounds.",
+    )
     p.add_argument("--skip_existing", action="store_true")
     p.add_argument("--demos", default=None)
     p.add_argument("--bc_dir", default=None)
@@ -396,6 +407,12 @@ def main():
         "success",
         "semantic_fail_rate",
         "exec_fail_rate",
+        "sem_fail_div",
+        "exec_fail_div",
+        "sem_fail_cf",
+        "exec_fail_cf",
+        "cf_n",
+        "cf_div_agree",
         "dh_size",
         "dl_size",
     ]
@@ -403,13 +420,16 @@ def main():
     cum_cost = 0.0
     total_queries = 0
     all_events: list[dict] = []
-    eval0_cache = os.path.join(bc_dir, f"eval0_n{args.eval_episodes}.json")
+    # v2: attributed evaluation. Older eval0_n*.json caches lack the new columns
+    # and may belong to a different checkpoint, so they are not reused.
+    eval0_cache = os.path.join(bc_dir, f"eval0_n{args.eval_episodes}_v2.json")
     if os.path.exists(eval0_cache):
         with open(eval0_cache, "r", encoding="utf-8") as f:
             eval0 = json.load(f)
     else:
-        eval0 = evaluate_policy(
-            env, agent, n_episodes=args.eval_episodes, seed_offset=20000
+        eval0 = evaluate_policy_attributed(
+            env, agent, n_episodes=args.eval_episodes, seed_offset=20000,
+            cf_max=args.attr_cf_max,
         )
         tmp_cache = f"{eval0_cache}.{os.getpid()}"
         with open(tmp_cache, "w", encoding="utf-8") as f:
@@ -476,8 +496,9 @@ def main():
                 if r == args.rounds
                 else min(args.eval_episodes, 50)
             )
-            eval_r = evaluate_policy(
-                env, agent, n_episodes=n_eval, seed_offset=20000
+            eval_r = evaluate_policy_attributed(
+                env, agent, n_episodes=n_eval, seed_offset=20000,
+                cf_max=args.attr_cf_max if (r == args.rounds or args.attr_cf_every_round) else 0,
             )
 
         row = {
@@ -500,7 +521,9 @@ def main():
         print(
             f"[Round {r}/{args.rounds}] cost={cum_cost:.1f} queries={total_queries} "
             f"prec={r_stats['query_precision']:.2f} success={eval_r['success']:.3f} "
-            f"(sem_fail={eval_r['semantic_fail_rate']:.2f}, exec_fail={eval_r['exec_fail_rate']:.2f})"
+            f"(sem_fail={eval_r['semantic_fail_rate']:.2f}, exec_fail={eval_r['exec_fail_rate']:.2f}; "
+            f"root-cause sem={eval_r.get('sem_fail_div', float('nan')):.2f}, "
+            f"lang-fixable={eval_r.get('sem_fail_cf', float('nan')):.2f})"
         )
 
     with open(csv_path, "w", newline="", encoding="utf-8") as f:

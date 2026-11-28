@@ -13,7 +13,23 @@ import numpy as np
 from scipy import stats
 
 LAM_INVARIANT = ("bc", "lang", "random_lang")
-CHANNEL_ORDER = ("bc", "lang", "act", "act_label", "random_lang", "random_act")
+CHANNEL_ORDER = ("bc", "lang", "act", "act_label", "random_lang", "random_act", "route")
+MAIN_CHANNELS = ("bc", "lang", "act", "act_label", "route")
+ROUTE_ACTIONS = ("switch", "confirm", "escalate")
+
+
+def channel_key(row: dict) -> str:
+    """Channel name, tagged with the oracle noise level when it is nonzero (e.g. lang@p0.2)."""
+    noise = float(row.get("oracle_noise") or 0.0)
+    return f"{row['channel']}@p{noise:g}" if noise > 0.0 else row["channel"]
+
+
+def base_channel(ch: str) -> str:
+    return ch.split("@", 1)[0]
+
+
+def noise_of(ch: str) -> float:
+    return float(ch.split("@p", 1)[1]) if "@p" in ch else 0.0
 
 
 def iqm(values: np.ndarray) -> float:
@@ -57,7 +73,7 @@ def load_runs(results_root: str) -> dict[tuple, dict[int, list[dict]]]:
                 key = (
                     row["task"],
                     row["variant"],
-                    row["channel"],
+                    channel_key(row),
                     float(row["lam"]),
                     float(row["budget"]),
                 )
@@ -66,13 +82,16 @@ def load_runs(results_root: str) -> dict[tuple, dict[int, list[dict]]]:
         for s in seeds:
             seeds[s].sort(key=lambda r: int(r["round"]))
 
-    # Broadcast lambda-invariant runs (bc, lang, random_lang at lam=0) across
-    # all lambdas evaluated for the same (task, variant, budget).
+    # Broadcast lambda-invariant runs (bc, lang, random_lang at lam=0, with or
+    # without oracle noise) across all lambdas for the same (task, variant, budget).
     lams_by_tvb: dict[tuple, set[float]] = defaultdict(set)
-    for tk, vr, _, lm, bg in list(grouped.keys()):
+    invariant_by_tvb: dict[tuple, set[str]] = defaultdict(set)
+    for tk, vr, ch, lm, bg in list(grouped.keys()):
         lams_by_tvb[(tk, vr, bg)].add(lm)
+        if base_channel(ch) in LAM_INVARIANT and lm == 0.0:
+            invariant_by_tvb[(tk, vr, bg)].add(ch)
     for (tk, vr, bg), lams in lams_by_tvb.items():
-        for ch in LAM_INVARIANT:
+        for ch in invariant_by_tvb[(tk, vr, bg)]:
             src = grouped.get((tk, vr, ch, 0.0, bg))
             if not src:
                 continue
@@ -129,7 +148,7 @@ def plot_lambda_sweeps(summary_by_key: dict, out_dir: str):
             continue
         fig, axes = plt.subplots(1, 2, figsize=(8.8, 3.5), sharey=True)
         for ax, variant in zip(axes, ("semantic", "exec")):
-            for ch in ("bc", "lang", "act", "act_label"):
+            for ch in MAIN_CHANNELS:
                 xs, ys, los, his = [], [], [], []
                 for lm in lams:
                     row = summary_by_key.get((task, variant, lm, budget, ch))
@@ -160,12 +179,14 @@ def plot_failure_breakdowns(summary_by_key: dict, out_dir: str):
         any_bars = False
         for ax, variant in zip(axes, ("semantic", "exec")):
             chans, sems, execs = [], [], []
-            for ch in ("bc", "lang", "act", "act_label"):
+            for ch in MAIN_CHANNELS:
                 row = summary_by_key.get((task, variant, lam, budget, ch))
                 if row:
+                    total_fail = row["semantic_fail"] + row["exec_fail"]
+                    sem = row["sem_fail_div"] if not np.isnan(row["sem_fail_div"]) else row["semantic_fail"]
                     chans.append(ch.upper())
-                    sems.append(row["semantic_fail"])
-                    execs.append(row["exec_fail"])
+                    sems.append(sem)
+                    execs.append(total_fail - sem)
             if chans:
                 any_bars = True
                 x = np.arange(len(chans))
@@ -187,6 +208,75 @@ def plot_failure_breakdowns(summary_by_key: dict, out_dir: str):
         plt.close(fig)
 
 
+def plot_noise_sweeps(summary_by_key: dict, out_dir: str):
+    """Final success vs language-oracle noise p for LANG and ROUTE (one figure per task, λ, B)."""
+    settings = sorted({(k[0], k[2], k[3]) for k in summary_by_key if "@p" in k[4]})
+    for task, lam, budget in settings:
+        fig, axes = plt.subplots(1, 2, figsize=(8.8, 3.5), sharey=True)
+        for ax, variant in zip(axes, ("semantic", "exec")):
+            for base in ("lang", "route"):
+                pts = sorted(
+                    (noise_of(k[4]), row)
+                    for k, row in summary_by_key.items()
+                    if k[:4] == (task, variant, lam, budget) and base_channel(k[4]) == base
+                )
+                if not pts:
+                    continue
+                xs = [p for p, _ in pts]
+                ax.plot(xs, [r["final_mean"] for _, r in pts], marker="o", label=base.upper())
+                ax.fill_between(
+                    xs, [r["ci95_lo"] for _, r in pts], [r["ci95_hi"] for _, r in pts], alpha=0.15
+                )
+            ref = summary_by_key.get((task, variant, lam, budget, "act"))
+            if ref:
+                ax.axhline(ref["final_mean"], color="gray", linestyle=":", label="ACT (p=0)")
+            ax.set_title(f"{task} — {variant}")
+            ax.set_xlabel("Language Oracle Noise p")
+            ax.set_ylim(-0.02, 1.02)
+            ax.grid(True, alpha=0.3)
+        axes[0].set_ylabel("Final Success (mean)")
+        axes[1].legend(frameon=False, fontsize=8)
+        fig.tight_layout()
+        fig.savefig(os.path.join(out_dir, f"noise_sweep_{task}_lam{lam:g}_B{budget:g}.png"), dpi=160)
+        plt.close(fig)
+
+
+def load_route_actions(results_root: str) -> dict[tuple, dict[str, float]]:
+    """Fraction of ROUTE queries that switched / confirmed / escalated, per condition."""
+    counts: dict[tuple, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    pattern = os.path.join(results_root, "**", "queries.csv")
+    for path in sorted(glob.glob(pattern, recursive=True)):
+        mpath = os.path.join(os.path.dirname(path), "metrics.csv")
+        if not os.path.exists(mpath):
+            continue
+        with open(mpath, "r", encoding="utf-8") as f:
+            meta = next(csv.DictReader(f), None)
+        if meta is None or meta["channel"] != "route":
+            continue
+        key = (meta["task"], meta["variant"], channel_key(meta), float(meta["lam"]), float(meta["budget"]))
+        with open(path, "r", encoding="utf-8") as f:
+            for ev in csv.DictReader(f):
+                counts[key][ev["action"]] += 1
+                counts[key]["_wrong"] += int(ev["z_learner"] != ev["z_true"])
+    out = {}
+    for key, c in counts.items():
+        n = sum(c[a] for a in ROUTE_ACTIONS)
+        if n:
+            out[key] = {
+                "n": n,
+                **{a: c[a] / n for a in ROUTE_ACTIONS},
+                "learner_wrong": c["_wrong"] / n,
+            }
+    return out
+
+
+def welch(a: np.ndarray | None, b: np.ndarray | None) -> tuple[float, float] | None:
+    if a is None or b is None or len(a) < 2 or len(b) < 2:
+        return None
+    t_stat, p_val = stats.ttest_ind(a, b, equal_var=False)
+    return float(t_stat), float(p_val)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--results_dir", default="results")
@@ -205,6 +295,7 @@ def main():
 
     for (task, variant, channel, lam, budget), seed_runs in sorted(grouped.items()):
         finals, aucs, sems, execs, precs = [], [], [], [], []
+        sem_div, sem_cf = [], []
         for rows in seed_runs.values():
             costs = [float(r["cum_cost"]) for r in rows]
             succs = [float(r["success"]) for r in rows]
@@ -212,6 +303,10 @@ def main():
             aucs.append(normalized_auc(costs, succs, budget))
             sems.append(float(rows[-1]["semantic_fail_rate"]))
             execs.append(float(rows[-1]["exec_fail_rate"]))
+            if rows[-1].get("sem_fail_div") not in (None, ""):
+                sem_div.append(float(rows[-1]["sem_fail_div"]))
+            if rows[-1].get("sem_fail_cf") not in (None, "", "nan"):
+                sem_cf.append(float(rows[-1]["sem_fail_cf"]))
             p_vals = [
                 float(r["query_precision"])
                 for r in rows[1:]
@@ -237,6 +332,10 @@ def main():
             "auc_mean": round(float(np.mean(aucs)), 4),
             "semantic_fail": round(float(np.mean(sems)), 4),
             "exec_fail": round(float(np.mean(execs)), 4),
+            # Root-cause (first divergence) and language-fixable (counterfactual) semantic
+            # failure rates; NaN for runs logged before attribution.py existed.
+            "sem_fail_div": round(float(np.mean(sem_div)), 4) if sem_div else float("nan"),
+            "sem_fail_cf": round(float(np.mean(sem_cf)), 4) if sem_cf else float("nan"),
             "query_precision": round(float(np.mean(precs)), 4) if precs else float("nan"),
         }
         summary_rows.append(row)
@@ -250,16 +349,20 @@ def main():
 
     # Write concise Markdown report + Welch's t-tests for Week 4.
     md_lines = [
-        "# Week 4 Experiment Summary (ACT vs LANG)",
+        "# Experiment Summary (LANG vs ACT vs ROUTE)",
         "",
-        "| Task | Variant | Channel | λ | B | Seeds | Final IQM | Mean [95% CI] | AUC | Sem Fail | Exec Fail | Query Prec |",
-        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "Sem Fail / Exec Fail use the original 35% heuristic. Sem (root) is the first-divergence",
+        "label and Sem (lang-fix) the oracle-pi_h counterfactual from attribution.py.",
+        "",
+        "| Task | Variant | Channel | λ | B | Seeds | Final IQM | Mean [95% CI] | AUC | Sem Fail | Exec Fail | Sem (root) | Sem (lang-fix) | Query Prec |",
+        "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for r in summary_rows:
         md_lines.append(
             f"| {r['task']} | {r['variant']} | {r['channel'].upper()} | {r['lam']:g} | {r['budget']:g} "
             f"| {r['n_seeds']} | {r['final_iqm']:.3f} | {r['final_mean']:.3f} [{r['ci95_lo']:.3f}, {r['ci95_hi']:.3f}] "
-            f"| {r['auc_mean']:.3f} | {r['semantic_fail']:.2f} | {r['exec_fail']:.2f} | {r['query_precision']:.2f} |"
+            f"| {r['auc_mean']:.3f} | {r['semantic_fail']:.2f} | {r['exec_fail']:.2f} "
+            f"| {r['sem_fail_div']:.2f} | {r['sem_fail_cf']:.2f} | {r['query_precision']:.2f} |"
         )
 
     settings = sorted({(k[0], k[1], k[2], k[3]) for k in final_by_cond})
@@ -267,8 +370,9 @@ def main():
     for task, variant, lam, budget in settings:
         a = final_by_cond.get((task, variant, lam, budget, "lang"))
         b = final_by_cond.get((task, variant, lam, budget, "act"))
-        if a is not None and b is not None and len(a) >= 2 and len(b) >= 2:
-            t_stat, p_val = stats.ttest_ind(a, b, equal_var=False)
+        res = welch(a, b)
+        if res is not None:
+            t_stat, p_val = res
             line = (
                 f"- **{task}/{variant}** (λ={lam:g}, B={budget:g}): "
                 f"LANG={a.mean():.3f} vs ACT={b.mean():.3f} → t={t_stat:.3f}, p={p_val:.4f}"
@@ -278,6 +382,43 @@ def main():
     if ttest_lines:
         md_lines.extend(["", "## Welch's t-Tests (LANG vs ACT)", "", *ttest_lines])
 
+    # RQ3: does ROUTE match the better of LANG and ACT in each variant?
+    route_lines = []
+    for task, variant, lam, budget in settings:
+        rt = final_by_cond.get((task, variant, lam, budget, "route"))
+        if rt is None:
+            continue
+        parts = [f"ROUTE={rt.mean():.3f}"]
+        best_name, best_mean = None, -1.0
+        for other in ("lang", "act"):
+            arr = final_by_cond.get((task, variant, lam, budget, other))
+            if arr is None:
+                continue
+            res = welch(rt, arr)
+            p_txt = f", p={res[1]:.4f}" if res is not None else ""
+            parts.append(f"{other.upper()}={arr.mean():.3f}{p_txt}")
+            if arr.mean() > best_mean:
+                best_name, best_mean = other.upper(), float(arr.mean())
+        gap = f" → gap to best ({best_name}) = {rt.mean() - best_mean:+.3f}" if best_name else ""
+        route_lines.append(f"- **{task}/{variant}** (λ={lam:g}, B={budget:g}): " + ", ".join(parts) + gap)
+    if route_lines:
+        md_lines.extend(["", "## ROUTE vs LANG / ACT (Welch's t-test vs ROUTE)", "", *route_lines])
+
+    route_actions = load_route_actions(args.results_dir)
+    if route_actions:
+        md_lines.extend([
+            "",
+            "## ROUTE decisions per query",
+            "",
+            "| Task | Variant | Channel | λ | B | Queries | Switch | Confirm | Escalate | Learner z ≠ z* |",
+            "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        ])
+        for (tk, vr, ch, lm, bg), ra in sorted(route_actions.items()):
+            md_lines.append(
+                f"| {tk} | {vr} | {ch.upper()} | {lm:g} | {bg:g} | {ra['n']} | {ra['switch']:.2f} "
+                f"| {ra['confirm']:.2f} | {ra['escalate']:.2f} | {ra['learner_wrong']:.2f} |"
+            )
+
     report_path = os.path.join(args.out_dir, "week4_report.md")
     with open(report_path, "w", encoding="utf-8") as f:
         f.write("\n".join(md_lines) + "\n")
@@ -286,6 +427,7 @@ def main():
     plot_cost_curves(grouped, args.out_dir)
     plot_lambda_sweeps(summary_by_key, args.out_dir)
     plot_failure_breakdowns(summary_by_key, args.out_dir)
+    plot_noise_sweeps(summary_by_key, args.out_dir)
 
 
 if __name__ == "__main__":
