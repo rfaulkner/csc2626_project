@@ -242,6 +242,46 @@ def plot_noise_sweeps(summary_by_key: dict, out_dir: str):
         plt.close(fig)
 
 
+def is_recovery_switch(z_learner: str, z_true: str) -> bool:
+    """Learner wants to place/stack but the oracle says pick: the cube is not held
+    (missed grasp or drop) and the learner's previous-subgoal memory is stale."""
+    return z_learner.split()[:1] in (["stack"], ["put"]) and z_true.split()[:1] == ["pick"]
+
+
+def plot_route_decisions(route_actions: dict, out_dir: str):
+    """Stacked bars of ROUTE switch (recovery vs other) / confirm / escalate per variant."""
+    for lam, budget in sorted({(k[3], k[4]) for k in route_actions if "@p" not in k[2]}):
+        keys = sorted(k for k in route_actions if k[2] == "route" and (k[3], k[4]) == (lam, budget))
+        if not keys:
+            continue
+        labels = [f"{k[0]}\n{k[1]}" for k in keys]
+        ra = [route_actions[k] for k in keys]
+        rec = np.array([r["switch"] * np.nan_to_num(r["recovery_of_switch"]) for r in ra])
+        oth = np.array([r["switch"] for r in ra]) - rec
+        conf = np.array([r["confirm"] for r in ra])
+        esc = np.array([r["escalate"] for r in ra])
+        x = np.arange(len(keys))
+        fig, ax = plt.subplots(figsize=(5.6, 3.4))
+        bottom = np.zeros(len(keys))
+        for vals, lab in (
+            (rec, "Switch: recovery (cube not held)"),
+            (oth, "Switch: other wrong subgoal"),
+            (conf, "Confirm (continue)"),
+            (esc, "Escalate to takeover"),
+        ):
+            ax.bar(x, vals, bottom=bottom, width=0.6, label=lab)
+            bottom += vals
+        ax.set_xticks(x)
+        ax.set_xticklabels(labels, fontsize=8)
+        ax.set_ylabel("Fraction of ROUTE queries")
+        ax.set_ylim(0, 1.0)
+        ax.set_title(f"ROUTE decisions — λ={lam:g}, B={budget:g}")
+        ax.legend(frameon=False, fontsize=7, loc="upper left", bbox_to_anchor=(1.0, 1.0))
+        fig.tight_layout()
+        fig.savefig(os.path.join(out_dir, f"route_decisions_lam{lam:g}_B{budget:g}.png"), dpi=160)
+        plt.close(fig)
+
+
 def load_route_actions(results_root: str) -> dict[tuple, dict[str, float]]:
     """Fraction of ROUTE queries that switched / confirmed / escalated, per condition."""
     counts: dict[tuple, dict[str, int]] = defaultdict(lambda: defaultdict(int))
@@ -259,6 +299,8 @@ def load_route_actions(results_root: str) -> dict[tuple, dict[str, float]]:
             for ev in csv.DictReader(f):
                 counts[key][ev["action"]] += 1
                 counts[key]["_wrong"] += int(ev["z_learner"] != ev["z_true"])
+                if ev["action"] == "switch" and is_recovery_switch(ev["z_learner"], ev["z_true"]):
+                    counts[key]["_recovery"] += 1
     out = {}
     for key, c in counts.items():
         n = sum(c[a] for a in ROUTE_ACTIONS)
@@ -267,6 +309,7 @@ def load_route_actions(results_root: str) -> dict[tuple, dict[str, float]]:
                 "n": n,
                 **{a: c[a] / n for a in ROUTE_ACTIONS},
                 "learner_wrong": c["_wrong"] / n,
+                "recovery_of_switch": c["_recovery"] / c["switch"] if c["switch"] else float("nan"),
             }
     return out
 
@@ -479,13 +522,17 @@ def main():
             "",
             "## ROUTE decisions per query",
             "",
-            "| Task | Variant | Channel | λ | B | Queries | Switch | Confirm | Escalate | Learner z ≠ z* |",
-            "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+            "Recovery = share of switches where the learner wanted to place/stack a cube it is not",
+            "holding (missed grasp or drop, stale previous-subgoal memory).",
+            "",
+            "| Task | Variant | Channel | λ | B | Queries | Switch | Confirm | Escalate | Learner z ≠ z* | Recovery |",
+            "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
         ])
         for (tk, vr, ch, lm, bg), ra in sorted(route_actions.items()):
             md_lines.append(
                 f"| {tk} | {vr} | {ch.upper()} | {lm:g} | {bg:g} | {ra['n']} | {ra['switch']:.2f} "
-                f"| {ra['confirm']:.2f} | {ra['escalate']:.2f} | {ra['learner_wrong']:.2f} |"
+                f"| {ra['confirm']:.2f} | {ra['escalate']:.2f} | {ra['learner_wrong']:.2f} "
+                f"| {ra['recovery_of_switch']:.2f} |"
             )
 
     timing = load_query_timing(args.results_dir)
@@ -515,6 +562,8 @@ def main():
     plot_lambda_sweeps(summary_by_key, args.out_dir)
     plot_failure_breakdowns(summary_by_key, args.out_dir)
     plot_noise_sweeps(summary_by_key, args.out_dir)
+    if route_actions:
+        plot_route_decisions(route_actions, args.out_dir)
 
 
 if __name__ == "__main__":
