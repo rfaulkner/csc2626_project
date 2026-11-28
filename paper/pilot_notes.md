@@ -235,3 +235,19 @@ triggers a switch away from a correct subgoal instead of a confirm or an escalat
 falls from 18% to 14-17%. This is the expected weakness of language-first routing. Re-run after
 the sticky-correction and oversampling fixes, which give each answer more weight.
 Plots: `/scratch/dyyjkd/csc2626/summary_gatedst/noise_sweep_*.png`.
+
+## Final sweep: ready to launch
+
+`slurm/fir/launch_final.sh` chains BC (20 checkpoints) -> final sweep -> summary, all from one
+frozen code snapshot. Per (variant, seed) the sweep runs 26 conditions: at B=100, bc, lang and
+random_lang, plus act, act_label, random_act and route at λ in {0, 0.05, 0.1, 0.2}; at B=25 and
+λ=0, bc and all six channels. A smoke test (1 round, tiny training) ran all 26 conditions and
+the report in under 5 minutes.
+
+Launch once Ryan's loop fixes and the gate fix are merged into the branch we run from:
+
+    TAG=final CSC2626_GATE_AUX_MODE=dst RUN_EXTRA="<new loop flags, if any>" \
+        bash slurm/fir/launch_final.sh
+
+Outputs go to `/scratch/$USER/csc2626/{checkpoints,results,summary}_final`. Expected cost:
+about 2 h per array task on a 1g.10gb MIG slice, 20 tasks.
