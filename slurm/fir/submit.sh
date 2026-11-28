@@ -3,6 +3,8 @@
 # so later edits in the repo cannot leak into queued or running jobs.
 #   bash slurm/fir/submit.sh slurm/fir/20_route_pilot.sh [extra sbatch args...]
 # Refuses to run with uncommitted changes to tracked files (ALLOW_DIRTY=1 overrides).
+# Excludes known-bad GPU nodes unless the caller passes its own --exclude
+# (fc10713: CUDA_ERROR_UNKNOWN on its MIG slice; fc10715: jobs hang at startup).
 
 set -euo pipefail
 
@@ -27,6 +29,11 @@ if [[ ! -d "${SNAP}" ]]; then
 fi
 mkdir -p "/scratch/${USER}/csc2626/logs"
 
+EXCLUDE_ARGS=()
+if [[ " $* " != *" --exclude"* ]]; then
+  EXCLUDE_ARGS=(--exclude="${BAD_NODES:-fc10713,fc10715}")
+fi
+
 cd "${SNAP}"
 echo "Submitting ${SCRIPT} from ${SNAP}"
-sbatch "$@" "${SCRIPT}"
+sbatch "${EXCLUDE_ARGS[@]}" "$@" "${SCRIPT}"

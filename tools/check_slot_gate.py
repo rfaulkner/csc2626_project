@@ -4,7 +4,7 @@ FiLMDiffusionNet (state_dim == 65) encodes the state only through two soft-selec
 slots (src, dst) out of 4 cubes + a goal anchor, chosen by a softmax gate on the
 subgoal embedding. If training settles on a gate that leaves out the cube a subgoal
 names, pi_l cannot complete that subgoal and success collapses to ~0. On the
-stack/exec pilot this explained all 4 collapsed checkpoints out of 48.
+pilot this explained all 6 collapsed checkpoints out of 172.
 
 Usage:
   python tools/check_slot_gate.py CKPT [CKPT ...]
