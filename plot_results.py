@@ -209,25 +209,33 @@ def plot_failure_breakdowns(summary_by_key: dict, out_dir: str):
         plt.close(fig)
 
 
-def plot_noise_sweeps(summary_by_key: dict, out_dir: str):
-    """Final success vs language-oracle noise p for LANG and ROUTE (one figure per task, λ, B)."""
-    settings = sorted({(k[0], k[2], k[3]) for k in summary_by_key if "@p" in k[4]})
+def plot_noise_sweeps(grouped: dict, summary_by_key: dict, out_dir: str):
+    """Final success vs language-oracle noise p for LANG and ROUTE (one figure per task, λ, B).
+
+    Each curve uses only the seeds present at every noise level (including p=0), so the
+    points compare the same seeds even when the noise sweep ran fewer seeds than the main runs.
+    """
+    settings = sorted({(k[0], k[3], k[4]) for k in grouped if "@p" in k[2]})
     for task, lam, budget in settings:
         fig, axes = plt.subplots(1, 2, figsize=(8.8, 3.5), sharey=True)
         for ax, variant in zip(axes, ("semantic", "exec")):
             for base in ("lang", "route"):
-                pts = sorted(
-                    (noise_of(k[4]), row)
-                    for k, row in summary_by_key.items()
-                    if k[:4] == (task, variant, lam, budget) and base_channel(k[4]) == base
-                )
-                if not pts:
+                conds = {
+                    noise_of(k[2]): runs
+                    for k, runs in grouped.items()
+                    if (k[0], k[1], k[3], k[4]) == (task, variant, lam, budget)
+                    and base_channel(k[2]) == base
+                }
+                if not conds:
                     continue
-                xs = [p for p, _ in pts]
-                ax.plot(xs, [r["final_mean"] for _, r in pts], marker="o", label=base.upper())
-                ax.fill_between(
-                    xs, [r["ci95_lo"] for _, r in pts], [r["ci95_hi"] for _, r in pts], alpha=0.15
-                )
+                common = sorted(set.intersection(*(set(runs) for runs in conds.values())))
+                if not common:
+                    continue
+                xs = sorted(conds)
+                vals = [np.array([float(conds[p][s][-1]["success"]) for s in common]) for p in xs]
+                cis = [bootstrap_ci(v) for v in vals]
+                ax.plot(xs, [v.mean() for v in vals], marker="o", label=f"{base.upper()} (n={len(common)})")
+                ax.fill_between(xs, [c[0] for c in cis], [c[1] for c in cis], alpha=0.15)
             ref = summary_by_key.get((task, variant, lam, budget, "act"))
             if ref:
                 ax.axhline(ref["final_mean"], color="gray", linestyle=":", label="ACT (p=0)")
@@ -561,7 +569,7 @@ def main():
     plot_cost_curves(grouped, args.out_dir)
     plot_lambda_sweeps(summary_by_key, args.out_dir)
     plot_failure_breakdowns(summary_by_key, args.out_dir)
-    plot_noise_sweeps(summary_by_key, args.out_dir)
+    plot_noise_sweeps(grouped, summary_by_key, args.out_dir)
     if route_actions:
         plot_route_decisions(route_actions, args.out_dir)
 
