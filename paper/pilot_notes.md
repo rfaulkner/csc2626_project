@@ -183,5 +183,32 @@ subgoals; "dst" supervises pick subgoals and only the dst slot of place subgoals
 
 Recommendation for the final runs: dst mode (`CSC2626_GATE_AUX_MODE=dst`). It is the minimal
 fix (the named target must be in the dst slot), has the best mean, and does not trade one
-variant against another. A full pilot with dst mode is running to check that it also prevents
-collapses when pi_l is retrained every round (`/scratch/dyyjkd/csc2626/results_gatedst`).
+variant against another. It is now the default on `slot-gate-fix`.
+
+### Pilot with dst mode
+
+Same pilot (4 variants x 5 seeds, original loop), BC checkpoints from the dst sweep.
+Outputs in `/scratch/dyyjkd/csc2626/{results,summary}_gatedst`. No collapsed round in any run.
+
+Final success, mean of 5 seeds:
+
+| Variant | BC | LANG | ACT λ=0 | ACT λ=0.1 | ROUTE λ=0 | ROUTE λ=0.1 |
+|---|---|---|---|---|---|---|
+| stack/semantic | 0.51 | **0.55** | 0.29 | 0.48 | 0.50 | 0.47 |
+| stack/exec | 0.29 | 0.35 | 0.56 | **0.59** | 0.54 | 0.54 |
+| sort/semantic | 0.19 | 0.21 | 0.23 | 0.23 | 0.22 | 0.23 |
+| sort/exec | 0.53 | **0.55** | 0.52 | 0.53 | 0.54 | 0.53 |
+
+- The stack variants now separate the channels as designed. LANG beats ACT on stack/semantic
+  (λ=0: 0.55 vs 0.29, p=0.0003; λ=0.1: 0.55 vs 0.48, p=0.21). ACT beats LANG on stack/exec
+  (0.56 vs 0.35, p=0.005; 0.59 vs 0.35, p=0.002).
+- ROUTE is close to the better channel in both: 0.01-0.04 below ACT on stack/exec (n.s.) and
+  0.06-0.08 below LANG on stack/semantic (n.s.). It beats LANG on stack/exec (p <= 0.008) and
+  ACT λ=0 on stack/semantic (p=0.002).
+- ROUTE escalates more in exec variants: 18-25% of queries on stack/exec vs 12-13% on
+  stack/semantic, and 29-34% on sort/exec vs 10-11% on sort/semantic.
+- With full supervision LANG gained +0.18 on stack/exec; with dst only +0.06, although the BC
+  language-fixable share is similar (0.34 vs 0.39). LANG's own final language-fixable share
+  stays at 0.35 here, so its D_h corrections did not teach pi_h the recovery. This may change
+  with sticky corrections and oversampling.
+- Sort is still flat for every channel.
