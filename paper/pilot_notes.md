@@ -159,19 +159,29 @@ Implication: once pi_l stops collapsing, stack/exec no longer separates the chan
 of its remaining failures are language-fixable recovery cases. If we want an exec variant
 where ACT clearly wins, the recovery fix (regrasp demos or resetting prev_z) matters more now.
 
-### Aux-loss weight sweep (BC only, 100 eval episodes, 5 seeds)
+### Which subgoals to supervise, and how strongly (BC only)
 
-| Variant | w=0 | w=0.03 | w=0.1 | w=0.3 |
-|---|---|---|---|---|
-| stack/semantic | 0.44 | 0.40 | 0.37 | 0.36 |
-| stack/exec | 0.15 | 0.44 | 0.36 | 0.44 |
-| sort/semantic | 0.20 | 0.16 | 0.21 | 0.18 |
-| sort/exec | 0.52 | 0.47 | 0.49 | 0.45 |
+All 120 BC checkpoints re-evaluated with one evaluator (`tools/eval_ckpts.py`, 200 episodes
+from seed 10000, fixed torch seed). Mean success over 5 seeds; p is a paired t-test vs no
+supervision. "full" supervises src and dst for every subgoal; "pick" supervises only pick
+subgoals; "dst" supervises pick subgoals and only the dst slot of place subgoals (weight 0.1).
 
-Any positive weight fixes stack/exec (+0.21 to +0.29, paired p <= 0.017) and no checkpoint
-has a gate error. The weight itself matters little. Every weight costs 0.04-0.07 on
-stack/semantic and sort/exec (not significant per weight, but the sign is the same each time).
-Healthy original checkpoints put both slots on the place target ("put red in red bin" ->
-anchor/anchor), so the place-subgoal src target is the likely cause. A follow-up compares
-supervising only pick subgoals (`CSC2626_GATE_AUX_MODE=pick`) and pick plus the place
-target only (`dst`). Outputs in `/scratch/dyyjkd/csc2626/checkpoints_gatesweep`.
+| Variant | none | full w=0.03 | full w=0.1 | full w=0.3 | pick | dst |
+|---|---|---|---|---|---|---|
+| stack/semantic | 0.44 | 0.40 | 0.35 | 0.35 | **0.50** | 0.49 |
+| stack/exec | 0.15 | 0.43 | **0.45** | 0.44 | 0.33 | 0.34 |
+| sort/semantic | 0.19 | 0.19 | 0.19 | 0.20 | 0.20 | 0.20 |
+| sort/exec | 0.51 | 0.47 | 0.47 | 0.49 | 0.49 | **0.53** |
+| mean | 0.32 | 0.37 | 0.37 | 0.37 | 0.38 | **0.39** |
+
+- Every version fixes stack/exec (full +0.28 to +0.30, pick/dst +0.18/+0.19, all p <= 0.04).
+  No checkpoint in any version collapses.
+- Full supervision costs 0.04-0.09 on stack/semantic (p = 0.02 at w=0.03 and 0.03 at w=0.3).
+  Forcing src to the held cube helps on the small exec cubes and hurts on stack/semantic.
+- pick and dst have no loss in any variant (stack/semantic +0.05/+0.06, n.s.).
+- The weight matters little (0.03 to 0.3 within 0.05 everywhere).
+
+Recommendation for the final runs: dst mode (`CSC2626_GATE_AUX_MODE=dst`). It is the minimal
+fix (the named target must be in the dst slot), has the best mean, and does not trade one
+variant against another. A full pilot with dst mode is running to check that it also prevents
+collapses when pi_l is retrained every round (`/scratch/dyyjkd/csc2626/results_gatedst`).
