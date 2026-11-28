@@ -27,6 +27,27 @@ INSTR_TOKENS: tuple[str, ...] = (
 _TOK_TO_IDX = {w: i for i, w in enumerate(INSTR_TOKENS)}
 
 
+def slot_gate_targets(vocab: list[str]) -> torch.Tensor:
+    """(V, 2) target slot indices for pi_l's (src, dst) gate, -1 where unsupervised.
+
+    Slots are the cubes in COLORS order (matching the state layout) plus the goal
+    anchor. Targets come from the objects named in the subgoal text only:
+    pick c -> (c, c); stack x on y -> (x, y); put x in b bin -> (x, anchor).
+    """
+    slot = {c: i for i, c in enumerate(COLORS)}
+    anchor = len(COLORS)
+    out = torch.full((len(vocab), 2), -1, dtype=torch.long)
+    for i, z in enumerate(vocab):
+        parts = z.split()
+        if parts[0] == "pick" and parts[1] in slot:
+            out[i] = torch.tensor([slot[parts[1]], slot[parts[1]]])
+        elif parts[0] == "stack" and parts[1] in slot and parts[3] in slot:
+            out[i] = torch.tensor([slot[parts[1]], slot[parts[3]]])
+        elif parts[0] == "put" and parts[1] in slot:
+            out[i] = torch.tensor([slot[parts[1]], anchor])
+    return out
+
+
 def cosine_beta_schedule(steps: int, s: float = 0.008) -> torch.Tensor:
     t = torch.linspace(0, steps, steps + 1, dtype=torch.float64) / steps
     alphas_bar = torch.cos((t + s) / (1.0 + s) * (math.pi / 2.0)) ** 2
@@ -489,6 +510,11 @@ class HierarchicalAgent:
         self.vocab_embs = torch.cat([z_clip, z_tok], dim=-1)
         self.subgoal_dim = self.vocab_embs.shape[-1]
 
+        # Auxiliary supervision for pi_l's slot gate (see slot_gate_targets). Set the
+        # env var CSC2626_GATE_AUX=0 to disable for A/B comparisons.
+        self.gate_aux_weight = float(os.environ.get("CSC2626_GATE_AUX", "0.1"))
+        self.gate_targets = slot_gate_targets(self.vocab).to(device)
+
         self.normalizer = StateActionNormalizer()
         self.ema_rate = 0.995
         self._ema_step = 0
@@ -591,6 +617,15 @@ class HierarchicalAgent:
         v_target = ab.sqrt() * eps - (1.0 - ab).sqrt() * x0
         v_pred = self.pi_l(xt, t, s_raw, z_emb)
         loss = F.mse_loss(v_pred, v_target)
+        if self.gate_aux_weight > 0.0 and self.pi_l.has_obj_slots:
+            # Point the (src, dst) slot gate at the objects the subgoal names, so it
+            # cannot settle on a slot that leaves the target cube out.
+            gate_logits = self.pi_l.slot_gate(self.pi_l.z_mlp(z_emb)).view(b * 2, 5)
+            gate_tgt = self.gate_targets[z_idxs.to(self.device)].view(b * 2)
+            if bool((gate_tgt >= 0).any()):
+                loss = loss + self.gate_aux_weight * F.cross_entropy(
+                    gate_logits, gate_tgt, ignore_index=-1
+                )
         self.opt_l.zero_grad()
         loss.backward()
         nn.utils.clip_grad_norm_(self.pi_l.parameters(), 1.0)
