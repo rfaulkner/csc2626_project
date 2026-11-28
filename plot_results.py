@@ -6,6 +6,7 @@ import argparse
 from collections import defaultdict
 import csv
 import glob
+import json
 import os
 
 import matplotlib.pyplot as plt
@@ -270,6 +271,40 @@ def load_route_actions(results_root: str) -> dict[tuple, dict[str, float]]:
     return out
 
 
+def load_query_timing(results_root: str) -> dict[tuple, dict[str, float]]:
+    """How queries spread over the episodes of a round, per condition (from queries.csv).
+
+    Returns per condition: mean distinct episodes that received a query per round,
+    mean index of the last queried episode, and the fraction of queries made in the
+    first quarter of the round's episodes.
+    """
+    acc: dict[tuple, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
+    pattern = os.path.join(results_root, "**", "queries.csv")
+    for path in sorted(glob.glob(pattern, recursive=True)):
+        mpath = os.path.join(os.path.dirname(path), "metrics.csv")
+        cpath = os.path.join(os.path.dirname(path), "config.json")
+        if not os.path.exists(mpath):
+            continue
+        with open(mpath, "r", encoding="utf-8") as f:
+            meta = next(csv.DictReader(f), None)
+        if meta is None:
+            continue
+        n_eps = 20
+        if os.path.exists(cpath):
+            with open(cpath, "r", encoding="utf-8") as f:
+                n_eps = int(json.load(f).get("episodes_per_round", 20))
+        key = (meta["task"], meta["variant"], channel_key(meta), float(meta["lam"]), float(meta["budget"]))
+        by_round: dict[int, list[int]] = defaultdict(list)
+        with open(path, "r", encoding="utf-8") as f:
+            for ev in csv.DictReader(f):
+                by_round[int(ev["round"])].append(int(ev["episode"]))
+        for eps in by_round.values():
+            acc[key]["distinct"].append(len(set(eps)))
+            acc[key]["last"].append(max(eps))
+            acc[key]["early"].append(float(np.mean([e < n_eps / 4 for e in eps])))
+    return {k: {m: float(np.mean(v)) for m, v in d.items()} for k, d in acc.items()}
+
+
 def welch(a: np.ndarray | None, b: np.ndarray | None) -> tuple[float, float] | None:
     if a is None or b is None or len(a) < 2 or len(b) < 2:
         return None
@@ -451,6 +486,24 @@ def main():
             md_lines.append(
                 f"| {tk} | {vr} | {ch.upper()} | {lm:g} | {bg:g} | {ra['n']} | {ra['switch']:.2f} "
                 f"| {ra['confirm']:.2f} | {ra['escalate']:.2f} | {ra['learner_wrong']:.2f} |"
+            )
+
+    timing = load_query_timing(args.results_dir)
+    if timing:
+        md_lines.extend([
+            "",
+            "## Query timing within a round",
+            "",
+            "Distinct = episodes per round that received at least one query. Last = index of the",
+            "last queried episode (0-based). Early = fraction of queries in the first quarter of episodes.",
+            "",
+            "| Task | Variant | Channel | λ | B | Distinct | Last | Early |",
+            "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+        ])
+        for (tk, vr, ch, lm, bg), t in sorted(timing.items()):
+            md_lines.append(
+                f"| {tk} | {vr} | {ch.upper()} | {lm:g} | {bg:g} | {t['distinct']:.1f} "
+                f"| {t['last']:.1f} | {t['early']:.2f} |"
             )
 
     report_path = os.path.join(args.out_dir, "week4_report.md")
