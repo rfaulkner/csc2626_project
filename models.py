@@ -27,7 +27,7 @@ INSTR_TOKENS: tuple[str, ...] = (
 _TOK_TO_IDX = {w: i for i, w in enumerate(INSTR_TOKENS)}
 
 
-def slot_gate_targets(vocab: list[str], mode: str = "full") -> torch.Tensor:
+def slot_gate_targets(vocab: list[str], mode: str = "dst") -> torch.Tensor:
     """(V, 2) target slot indices for pi_l's (src, dst) gate, -1 where unsupervised.
 
     Slots are the cubes in COLORS order (matching the state layout) plus the goal
@@ -523,7 +523,7 @@ class HierarchicalAgent:
         # env var CSC2626_GATE_AUX=0 to disable for A/B comparisons.
         self.gate_aux_weight = float(os.environ.get("CSC2626_GATE_AUX", "0.1"))
         self.gate_targets = slot_gate_targets(
-            self.vocab, os.environ.get("CSC2626_GATE_AUX_MODE", "full")
+            self.vocab, os.environ.get("CSC2626_GATE_AUX_MODE", "dst")
         ).to(device)
 
         self.normalizer = StateActionNormalizer()
