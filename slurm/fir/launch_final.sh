@@ -4,7 +4,7 @@
 # afterany, so one failed BC seed only fails its own sweep task (re-run it with --array=N).
 #   TAG=final bash slurm/fir/launch_final.sh
 # Outputs: /scratch/$USER/csc2626/{checkpoints,results,summary}_${TAG}.
-# Extra environment (gate fix mode, RUN_EXTRA, LAMS, ...) is passed through --export=ALL.
+# Extra environment (gate fix mode, BC_EXTRA, RUN_EXTRA, LAMS, ...) is passed through --export=ALL.
 
 set -euo pipefail
 readonly REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
