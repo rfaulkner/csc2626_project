@@ -18,6 +18,19 @@ We keep an exponential moving average of the low-level weights (rate 0.995) for 
 Both levels are trained by behavior cloning on 50 scripted demonstrations per task variant.
 The simulator's task predicates segment each demonstration into subgoals, which gives a high-level dataset $D_h$ of $(s, g, z_{\text{prev}}, z)$ tuples and a low-level dataset $D_l$ of $(s, z, a_{t:t+8})$ tuples.
 
+% Pending: assumes Ryan merges the all-cube input and the gate loss (branch
+% slot-gate-on-policy-fixes). Numbers from paper/pilot_notes.md.
+\paragraph{Object selection in the low-level policy.}
+The low-level network encodes the state through two object slots, a source and a destination.
+A softmax gate on the subgoal embedding selects each slot from the four cubes and a learned goal anchor.
+The network then reads the gripper geometry relative to the two selected slots, together with the positions of all cubes.
+Under plain behavior cloning the gate can settle on slots that leave out the cube the subgoal names.
+In our first runs this happened in 6 of 172 checkpoints, and each of them dropped to near-zero success.
+We add an auxiliary cross-entropy loss (weight 0.1) that points the gate at the objects named in the subgoal text.
+For a pick subgoal both slots target the named cube.
+For a place subgoal we supervise only the destination (the lower cube when stacking, the goal anchor for a bin) and leave the source to the diffusion loss.
+This loss raises behavior-cloning success from 0.34 to 0.50 on semantic-heavy stacking and from 0.23 to 0.35 on execution-heavy stacking.
+
 \paragraph{Uncertainty gate.}
 The high-level score $u_h(s)$ is the entropy of $\pi_h(\cdot \mid s, g)$.
 The low-level score $u_l(s)$ is the Diff-DAgger diffusion-loss score of the sampled chunk \cite{lee2025diffdagger}.
