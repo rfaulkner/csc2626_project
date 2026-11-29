@@ -8,11 +8,15 @@
 \label{sec:method}
 
 \paragraph{Hierarchical policy.}
-The high-level policy $\pi_h(z \mid s, g)$ is a two-layer transformer encoder ($d=128$, 4 heads) over three tokens.
-The tokens are the normalized state, a frozen CLIP ViT-B/32 embedding of the instruction $g$ \cite{radford2021clip}, and a learned embedding of the previously completed subgoal.
+% Updated to Ryan's policy-fixes models (MODEL_VERSION=2).
+The high-level policy $\pi_h(z \mid s, g)$ is a two-layer transformer encoder ($d=128$, 4 heads) over five tokens.
+The tokens are the normalized state, a frozen CLIP ViT-B/32 embedding of the instruction $g$ \cite{radford2021clip}, one token for each of the two clauses of $g$, and a learned embedding of the previously completed subgoal.
+A clause token encodes the words of its clause by position, so the order of the two steps is explicit in the input.
 A linear head outputs a categorical distribution over the finite subgoal vocabulary $\mathcal{Z}$.
+We regularize $\pi_h$ with dropout (0.15), label smoothing (0.05), and Gaussian noise on the normalized state (standard deviation 0.02).
 The low-level policy $\pi_l(a \mid s, z)$ is a state-based diffusion policy \cite{chi2023diffusion} with an MLP backbone of FiLM residual blocks \cite{perez2018film}.
-It is conditioned on the CLIP embedding of $z$ and predicts chunks of 8 actions with 16 denoising steps ($v$-prediction, cosine schedule).
+It is conditioned on the CLIP embedding of $z$ and an indicator code of its verb and objects.
+It predicts chunks of 8 actions with 16 denoising steps ($v$-prediction, cosine schedule).
 The robot executes the first 4 actions of each chunk and then re-plans.
 We keep an exponential moving average of the low-level weights (rate 0.995) for sampling.
 Both levels are trained by behavior cloning on 50 scripted demonstrations per task variant.
@@ -35,7 +39,9 @@ This loss raises behavior-cloning success from 0.34 to 0.50 on semantic-heavy st
 The high-level score $u_h(s)$ is the entropy of $\pi_h(\cdot \mid s, g)$.
 The low-level score $u_l(s)$ is the Diff-DAgger diffusion-loss score of the sampled chunk \cite{lee2025diffdagger}.
 The gate fires when $u_h > \tau_h$ or $u_l > \tau_l$.
-We set each threshold to the 85th percentile of its score over 20 held-out rollouts of the initial BC policy.
+% TODO: quantiles and pacing follow the budget-aware gate (Ryan) and the gate pilot
+% (pilot_notes.md, results_gate3). Code default today: 0.95 for both, tau_h >= 0.05.
+We set each threshold to the 95th percentile of its score over 20 held-out rollouts of the initial BC policy.
 All conditions for a given checkpoint share these thresholds, so they differ only in what the supervisor returns.
 
 \paragraph{Correction channels and cost.}
@@ -48,6 +54,8 @@ Every visited $(s_\tau, z^*_t, a^*_\tau)$ is added to $D_l$, and the takeover co
 The expert is a closed-loop Cartesian controller that can start from any state, including releasing a wrongly grasped cube and re-grasping a dropped one.
 The total budget $B$ is split evenly over $R$ rounds, and a condition stops querying in a round once that round's share is spent.
 After each round both policies are retrained from scratch on the aggregated $D_h$ and $D_l$.
+The interaction data is small next to the demonstrations, so each minibatch draws a share $\min(0.3,\, n_c / (n_c + c))$ of its examples from it.
+Here $n_c$ is the number of interaction examples in the dataset, and $c$ is 50 for $D_h$ and 300 for $D_l$.
 
 \paragraph{Language-first routing.}
 \textsc{Route} uses the cheap channel as a diagnostic.
@@ -95,7 +103,9 @@ Color sorting asks it to ``put $c_1$ cube in $b_1$ bin, then $c_2$ cube in $b_2$
 Each family has two variants that shift the failure mix.
 The semantic-heavy variant randomizes the instruction and adds a distractor cube.
 The execution-heavy variant fixes the instruction but uses smaller cubes (2.0\,cm to 1.6\,cm half-size), wider initial poses, and random pushes during execution.
-Sorting additionally adds Gaussian action noise and a tighter bin tolerance.
+% TODO: Ryan removed the action noise. Bin tolerance pending: 1.8 cm (his) leaves BC at
+% 0.97 (no headroom); 1.0 cm gives BC 0.71 with the expert at 87% (pilot_notes.md).
+Sorting additionally requires each cube to stop within TODO\,cm of its bin center (3.6\,cm in the semantic variant).
 
 \paragraph{Protocol.}
 Each run trains BC on 50 demonstrations and then performs $R = 5$ rounds of $M = 20$ interactive episodes.
