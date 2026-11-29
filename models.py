@@ -631,7 +631,7 @@ class HierarchicalAgent:
         if self.gate_aux_weight > 0.0 and self.pi_l.has_obj_slots:
             # Point the (src, dst) slot gate at the objects the subgoal names, so it
             # cannot settle on a slot that leaves the target cube out.
-            gate_logits = self.pi_l.slot_gate(self.pi_l.z_mlp(z_emb)).view(b * 2, 5)
+            gate_logits = self.pi_l.slot_gate(self.pi_l._encode_subgoal(z_emb)).view(b * 2, 5)
             gate_tgt = self.gate_targets[z_idxs.to(self.device)].view(b * 2)
             if bool((gate_tgt >= 0).any()):
                 loss = loss + self.gate_aux_weight * F.cross_entropy(
