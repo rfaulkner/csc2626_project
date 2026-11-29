@@ -251,3 +251,33 @@ Launch once Ryan's loop fixes and the gate fix are merged into the branch we run
 
 Outputs go to `/scratch/$USER/csc2626/{checkpoints,results,summary}_final`. Expected cost:
 about 2 h per array task on a 1g.10gb MIG slice, 20 tasks.
+
+## Ryan's `ryan/policy-fixes` (1b78f3c): BC with and without the gate loss
+
+His branch adds all-cube geometry to pi_l (his fix for the dead-slot collapse), clause-aligned
+instruction tokens for pi_h, stratified correction upweighting, 0.95 gate quantiles with a
+tau_h floor, and an easier sort/exec (no action noise, bin_tol 0.0135 -> 0.018, expert put
+tolerance 0.015 -> 0.008). It merges into `route` with no conflicts. The gate loss needs one
+change on his models (`_encode_subgoal` instead of `z_mlp`); that is branch
+`slot-gate-on-policy-fixes` (his commit + the three gate commits + e46d168).
+
+BC success, `tools/eval_ckpts.py` (200 episodes from seed 10000, torch seed 0), mean of 5 seeds.
+"main" columns are the earlier checkpoints of the original models, evaluated the same way.
+p-values are paired t-tests over seeds.
+
+| Variant | main | main + dst | policy-fixes | policy-fixes + dst | dst effect on policy-fixes |
+|---|---|---|---|---|---|
+| stack/semantic | 0.44 | 0.49 | 0.34 | **0.50** | +0.16 (p=0.009) |
+| stack/exec | 0.15 | 0.34 | 0.23 | **0.35** | +0.12 (p=0.006) |
+| sort/semantic | 0.19 | 0.20 | 0.42 | **0.44** | +0.01 (p=0.14) |
+| sort/exec | 0.51 | 0.53 | 0.96 | **0.97** | +0.01 (p=0.41) |
+
+- The gate loss is still needed. Without it, policy-fixes is worse than main on stack/semantic
+  (0.34 vs 0.44, p=0.03). With it, both stack variants match main + dst (p>0.7).
+- The all-cube input removes hard misses (0 pick subgoals miss their cube in all 20 checkpoints),
+  but 4 of 5 stack/exec checkpoints still miss a place target. With dst there are none.
+- The clause-aligned instruction encoding fixes sort/semantic: 0.19 -> 0.42 (p=0.0001).
+- sort/exec is now nearly solved by BC (0.96-0.97, 1-2% semantic failures). No channel can
+  improve it, so it no longer tests the channels. It needs a harder setting (test below).
+- Calibrated gate fire rate is 9% of decisions on every variant (was about 20-25%). Label
+  smoothing in pi_h raises tau_h well above the 0.05 floor (0.33-1.8).
