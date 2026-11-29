@@ -347,3 +347,44 @@ instruction-specific choices. For RQ2, the language-fixable label predicts where
 No difference is significant (all p>0.12). Upweighting is not what made LANG work on stack/exec:
 LANG still reaches 0.54 without it, against 0.35 on the original models. The gain comes from his
 other changes, most likely the pi_h regularization (dropout, label smoothing, state noise).
+
+### More budget does not help the semantic variants (B=300)
+
+| Variant | BC | LANG B100 / B300 | ACT λ0 B100 / B300 | ROUTE λ0 B100 / B300 |
+|---|---|---|---|---|
+| stack/semantic | 0.54 | 0.55 / 0.52 | 0.46 / 0.40 (p=0.04 vs BC) | 0.54 / 0.50 |
+| stack/exec | 0.33 | 0.62 / 0.63 | 0.58 / 0.58 | 0.64 / 0.62 |
+| sort/semantic | 0.50 | 0.50 / 0.51 | 0.54 / 0.54 | 0.54 / 0.53 |
+
+At B=300 the gate does not fire often enough to spend the budget (LANG uses 208-260, ACT 89-133).
+
+### Diagnostic: language labels at every decision
+
+LANG with the gate always firing and B=5000: pi_h gets the oracle subgoal at nearly every decision
+of every interactive episode (3,300-3,700 labels per run).
+
+| Variant | BC | LANG B100 | Full labels | Lang-fixable failures (BC -> full) |
+|---|---|---|---|---|
+| stack/semantic | 0.54 | 0.55 | **0.70** (p=0.046) | 0.29 -> 0.15 |
+| stack/exec | 0.33 | 0.62 | **0.68** (p<0.001) | 0.40 -> 0.20 |
+| sort/semantic | 0.50 | 0.50 | **0.97** (p<0.001) | 0.48 -> 0.01 |
+
+pi_h can learn from on-policy language labels: sort/semantic reaches 0.76 after one round
+(about 650 labels) and 0.97 after five. The language channel is not the bottleneck on the
+semantic variants. The labels the gate collects are too few and too poorly targeted.
+
+### The gate misses most wrong subgoals
+
+Round-1 decisions of the full-label runs (pi_h is still the BC policy), with the real BC
+thresholds applied after the fact:
+
+| Variant | Learner wrong | Gate fires | Wrong decisions caught | P(wrong given fire) | AUROC u_h / u_l |
+|---|---|---|---|---|---|
+| stack/semantic | 34% | 10% | 27% (u_h alone 9%) | 86% | 0.81 / 0.74 |
+| stack/exec | 18% | 6% | 26% (u_h alone 8%) | 83% | 0.82 / 0.87 |
+| sort/semantic | 25% | 3% | 6% (u_h alone 4%) | 46% | 0.81 / 0.53 |
+
+u_h ranks wrong subgoals well (AUROC 0.81 everywhere). The 0.95 quantile makes it fire too
+rarely: at a 5% fire rate it catches 13% of wrong subgoals, at 15% it catches 34-58%, and at 25%
+it catches 52-71%. On sort/semantic u_l carries no information about subgoal errors (AUROC
+0.53), so the OR gate spends LANG queries on decisions where the subgoal is right.
