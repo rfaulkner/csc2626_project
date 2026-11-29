@@ -73,7 +73,7 @@ class ScriptedPickPlaceExpert:
             src, bin_c = parts[1], parts[3]
             bx, by = u.BIN_POS[bin_c]
             goal = np.array([bx, by, u.half_size_val + 0.004])
-            return self._act_place(u, tcp, finger_q, held, src, goal, tol=0.015)
+            return self._act_place(u, tcp, finger_q, held, src, goal, tol=0.008)
         raise ValueError(f"Unrecognized subgoal: {subgoal!r}")
 
     def _act_pick(

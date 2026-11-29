@@ -54,16 +54,24 @@ def encode_subgoal_tokens(vocab: list[str]) -> torch.Tensor:
     return feats
 
 
-def encode_instruction_tokens(texts: list[str], max_words: int = 12) -> torch.Tensor:
-    """Ordered word-level one-hot tensor (B, max_words * |INSTR_TOKENS|) for g."""
+def encode_instruction_tokens(
+    texts: list[str], clause_words: int = 6
+) -> torch.Tensor:
+    """Clause-aligned word one-hot tensor (B, 2 * clause_words * |INSTR_TOKENS|) for g."""
     v = len(INSTR_TOKENS)
-    out = torch.zeros(len(texts), max_words, v, dtype=torch.float32)
+    out = torch.zeros(len(texts), 2, clause_words, v, dtype=torch.float32)
     for b, txt in enumerate(texts):
-        words = txt.replace(",", " ").split()[:max_words]
-        for pos, w in enumerate(words):
+        cleaned = txt.replace(",", " ")
+        parts = cleaned.split(" then ", 1)
+        c1_words = parts[0].split()[:clause_words]
+        c2_words = parts[1].split()[:clause_words] if len(parts) > 1 else []
+        for pos, w in enumerate(c1_words):
             if w in _TOK_TO_IDX:
-                out[b, pos, _TOK_TO_IDX[w]] = 1.0
-    return out.reshape(len(texts), max_words * v)
+                out[b, 0, pos, _TOK_TO_IDX[w]] = 1.0
+        for pos, w in enumerate(c2_words):
+            if w in _TOK_TO_IDX:
+                out[b, 1, pos, _TOK_TO_IDX[w]] = 1.0
+    return out.reshape(len(texts), 2 * clause_words * v)
 
 
 class TextEncoder:
@@ -145,13 +153,19 @@ class StateActionNormalizer:
         self.act_min: torch.Tensor | None = None
         self.act_max: torch.Tensor | None = None
 
-    def fit(self, states: torch.Tensor, actions: torch.Tensor | None = None):
+    def fit_state(self, states: torch.Tensor):
         self.mean = states.mean(dim=0)
         self.std = states.std(dim=0).clamp(min=1e-4)
+
+    def fit_action(self, actions: torch.Tensor):
+        flat_a = actions.reshape(-1, actions.shape[-1])
+        self.act_min = flat_a.amin(dim=0) - 1e-4
+        self.act_max = flat_a.amax(dim=0) + 1e-4
+
+    def fit(self, states: torch.Tensor, actions: torch.Tensor | None = None):
+        self.fit_state(states)
         if actions is not None:
-            flat_a = actions.reshape(-1, actions.shape[-1])
-            self.act_min = flat_a.amin(dim=0) - 1e-4
-            self.act_max = flat_a.amax(dim=0) + 1e-4
+            self.fit_action(actions)
 
     def normalize(self, s: torch.Tensor) -> torch.Tensor:
         if self.mean is None or self.std is None:
@@ -175,15 +189,19 @@ class StateActionNormalizer:
         return 0.5 * (a_clamped + 1.0) * (hi - lo) + lo
 
     def state_dict(self) -> dict[str, torch.Tensor]:
-        out = {"mean": self.mean.cpu(), "std": self.std.cpu()}
+        out: dict[str, torch.Tensor] = {}
+        if self.mean is not None and self.std is not None:
+            out["mean"] = self.mean.cpu()
+            out["std"] = self.std.cpu()
         if self.act_min is not None and self.act_max is not None:
             out["act_min"] = self.act_min.cpu()
             out["act_max"] = self.act_max.cpu()
         return out
 
     def load_state_dict(self, d: dict[str, torch.Tensor]):
-        self.mean = d["mean"].float()
-        self.std = d["std"].float()
+        if "mean" in d and "std" in d:
+            self.mean = d["mean"].float()
+            self.std = d["std"].float()
         if "act_min" in d and "act_max" in d:
             self.act_min = d["act_min"].float()
             self.act_max = d["act_max"].float()
@@ -195,22 +213,37 @@ class HighLevelTransformer(nn.Module):
     def __init__(
         self,
         state_dim: int,
-        instr_dim: int,
+        clip_dim: int,
+        clause_dim: int,
         num_subgoals: int,
         d_model: int = 128,
         nhead: int = 4,
         num_layers: int = 2,
+        dropout: float = 0.15,
     ):
         super().__init__()
-        self.state_proj = nn.Linear(state_dim, d_model)
-        self.instr_proj = nn.Linear(instr_dim, d_model)
+        self.clip_dim = clip_dim
+        self.clause_dim = clause_dim
+        self.state_proj = nn.Sequential(
+            nn.Linear(state_dim, d_model), nn.LayerNorm(d_model)
+        )
+        self.clip_proj = nn.Sequential(
+            nn.Linear(clip_dim, d_model), nn.LayerNorm(d_model), nn.Dropout(0.20)
+        )
+        self.clause1_proj = nn.Sequential(
+            nn.Linear(clause_dim, d_model), nn.LayerNorm(d_model)
+        )
+        self.clause2_proj = nn.Sequential(
+            nn.Linear(clause_dim, d_model), nn.LayerNorm(d_model)
+        )
         self.prev_emb = nn.Embedding(num_subgoals + 1, d_model)
-        self.role_emb = nn.Parameter(torch.randn(1, 3, d_model) * 0.02)
+        self.prev_norm = nn.LayerNorm(d_model)
+        self.role_emb = nn.Parameter(torch.randn(1, 5, d_model) * 0.02)
         enc_layer = nn.TransformerEncoderLayer(
             d_model=d_model,
             nhead=nhead,
             dim_feedforward=d_model * 2,
-            dropout=0.05,
+            dropout=dropout,
             activation="gelu",
             batch_first=True,
         )
@@ -220,8 +253,17 @@ class HighLevelTransformer(nn.Module):
     def forward(
         self, s_norm: torch.Tensor, g_emb: torch.Tensor, prev_idx: torch.Tensor
     ) -> torch.Tensor:
+        g_clip = g_emb[:, : self.clip_dim]
+        g_c1 = g_emb[:, self.clip_dim : self.clip_dim + self.clause_dim]
+        g_c2 = g_emb[:, self.clip_dim + self.clause_dim :]
         tokens = torch.stack(
-            [self.state_proj(s_norm), self.instr_proj(g_emb), self.prev_emb(prev_idx)],
+            [
+                self.state_proj(s_norm),
+                self.clip_proj(g_clip),
+                self.clause1_proj(g_c1),
+                self.clause2_proj(g_c2),
+                self.prev_norm(self.prev_emb(prev_idx)),
+            ],
             dim=1,
         )
         h = self.encoder(tokens + self.role_emb)
@@ -256,28 +298,50 @@ class FiLMDiffusionNet(nn.Module):
         horizon: int = 8,
         hidden_dim: int = 256,
         num_blocks: int = 3,
+        tok_dim: int = 11,
     ):
         super().__init__()
         self.horizon = horizon
         self.action_dim = action_dim
         self.has_obj_slots = state_dim == 65
+        self.tok_dim = tok_dim if subgoal_dim > tok_dim else 0
         flat_dim = horizon * action_dim
 
-        self.z_mlp = nn.Sequential(
-            nn.Linear(subgoal_dim, hidden_dim),
-            nn.Mish(),
-            nn.Linear(hidden_dim, hidden_dim),
-        )
+        if self.tok_dim > 0:
+            clip_dim = subgoal_dim - self.tok_dim
+            self.z_clip_proj = nn.Sequential(
+                nn.Linear(clip_dim, hidden_dim),
+                nn.LayerNorm(hidden_dim),
+                nn.Mish(),
+            )
+            self.z_tok_proj = nn.Sequential(
+                nn.Linear(self.tok_dim, hidden_dim),
+                nn.LayerNorm(hidden_dim),
+                nn.Mish(),
+            )
+            self.z_mlp = nn.Sequential(
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.Mish(),
+                nn.Linear(hidden_dim, hidden_dim),
+            )
+        else:
+            self.z_mlp = nn.Sequential(
+                nn.Linear(subgoal_dim, hidden_dim),
+                nn.Mish(),
+                nn.Linear(hidden_dim, hidden_dim),
+            )
         if self.has_obj_slots:
             # 4 physical cube slots + 1 subgoal-conditioned virtual goal anchor (bins/lift).
+            # Plus residual all-cube relative geometry so slot_gate cannot collapse to a dead slot.
             self.goal_anchor = nn.Linear(hidden_dim, 3)
             self.slot_gate = nn.Linear(hidden_dim, 2 * 5)
-            geom_dim = 24
+            geom_dim = 40
         else:
             geom_dim = state_dim
 
         self.state_mlp = nn.Sequential(
             nn.Linear(geom_dim, hidden_dim),
+            nn.LayerNorm(hidden_dim),
             nn.Mish(),
             nn.Linear(hidden_dim, hidden_dim),
         )
@@ -308,6 +372,13 @@ class FiLMDiffusionNet(nn.Module):
         args = t.float().unsqueeze(-1) * freqs.unsqueeze(0)
         return torch.cat([args.sin(), args.cos()], dim=-1)
 
+    def _encode_subgoal(self, z_cond: torch.Tensor) -> torch.Tensor:
+        if self.tok_dim > 0:
+            z_clip = z_cond[:, : -self.tok_dim]
+            z_tok = z_cond[:, -self.tok_dim :]
+            return self.z_mlp(self.z_clip_proj(z_clip) + self.z_tok_proj(z_tok))
+        return self.z_mlp(z_cond)
+
     def _encode_state(self, s_raw: torch.Tensor, zh: torch.Tensor) -> torch.Tensor:
         if not self.has_obj_slots:
             g, bt = self.state_film(zh).chunk(2, dim=-1)
@@ -335,6 +406,8 @@ class FiLMDiffusionNet(nn.Module):
         d_src_z = src_rel[:, 2:3].abs() * 10.0
         d_dst_xy = torch.linalg.norm(diff[:, :2], dim=-1, keepdim=True) * 10.0
         d_dst_z = diff[:, 2:3] * 10.0
+        all_cube_rel = cube_rel.reshape(b, 12) * 5.0
+        all_cube_z = cube_pos[:, :, 2] * 5.0
         geom = torch.cat(
             [
                 s_raw[:, 7:9] * 25.0,
@@ -348,6 +421,8 @@ class FiLMDiffusionNet(nn.Module):
                 d_src_z,
                 d_dst_xy,
                 d_dst_z,
+                all_cube_rel,
+                all_cube_z,
             ],
             dim=-1,
         )
@@ -363,7 +438,7 @@ class FiLMDiffusionNet(nn.Module):
         z_cond: torch.Tensor,
     ) -> torch.Tensor:
         b = noisy_chunk.shape[0]
-        zh = self.z_mlp(z_cond)
+        zh = self._encode_subgoal(z_cond)
         sf = self._encode_state(s_raw, zh)
         th = self.time_mlp(self._sinusoidal_t(t))
         cond = self.cond_mlp(torch.cat([sf, zh, th], dim=-1))
@@ -376,6 +451,8 @@ class FiLMDiffusionNet(nn.Module):
 class HierarchicalAgent:
     """Two-level policy (pi_h, pi_l) with v-DDPM training, sampling, and Diff-DAgger score."""
 
+    MODEL_VERSION = 2
+
     def __init__(
         self,
         state_dim: int,
@@ -384,7 +461,7 @@ class HierarchicalAgent:
         horizon: int = 8,
         exec_steps: int = 4,
         diffusion_steps: int = 16,
-        lr: float = 5e-4,
+        lr: float = 3e-4,
         text_mode: str = "clip",
         cache_path: str = "data/clip_cache.pt",
         device: str = "cpu",
@@ -403,7 +480,9 @@ class HierarchicalAgent:
         self.text_encoder = TextEncoder(
             cache_path=cache_path, mode=text_mode, device=device
         )
-        self.instr_tok_dim = 12 * len(INSTR_TOKENS)
+        self.clause_words = 6
+        self.clause_dim = self.clause_words * len(INSTR_TOKENS)
+        self.instr_tok_dim = 2 * self.clause_dim
         self.instr_dim = self.text_encoder.emb_dim + self.instr_tok_dim
         z_clip = self.text_encoder.encode(self.vocab)
         z_tok = encode_subgoal_tokens(self.vocab).to(device)
@@ -422,25 +501,49 @@ class HierarchicalAgent:
 
     def encode_instructions(self, texts: list[str]) -> torch.Tensor:
         clip_e = self.text_encoder.encode(texts)
-        tok_e = encode_instruction_tokens(texts).to(self.device)
+        tok_e = encode_instruction_tokens(texts, clause_words=self.clause_words).to(
+            self.device
+        )
         return torch.cat([clip_e, tok_e], dim=-1)
 
-    def reset_models(self):
-        """Reinitialize weights before retraining on aggregated DAgger datasets."""
+    def reset_high_optimizer(self, lr_scale: float = 1.0):
+        """Reset pi_h optimizer (used for both fresh init and warm-start fine-tuning)."""
+        self.opt_h = torch.optim.AdamW(
+            self.pi_h.parameters(), lr=self.lr * lr_scale, weight_decay=1e-3
+        )
+
+    def reset_low_optimizer(self, lr_scale: float = 1.0, sync_from_ema: bool = True):
+        """Reset pi_l optimizer (optionally syncing pi_l weights from pi_l_ema for warm-start)."""
+        if sync_from_ema:
+            self.pi_l.load_state_dict(self.pi_l_ema.state_dict())
+            self._ema_step = max(self._ema_step, 200)
+        self.opt_l = torch.optim.AdamW(
+            self.pi_l.parameters(), lr=self.lr * lr_scale, weight_decay=1e-4
+        )
+
+    def reset_high(self, lr_scale: float = 1.0):
+        """Reinitialize high-level policy pi_h and its optimizer."""
         self.pi_h = HighLevelTransformer(
-            self.state_dim, self.instr_dim, len(self.vocab)
+            self.state_dim,
+            self.text_encoder.emb_dim,
+            self.clause_dim,
+            len(self.vocab),
         ).to(self.device)
+        self.reset_high_optimizer(lr_scale=lr_scale)
+
+    def reset_low(self, lr_scale: float = 1.0):
+        """Reinitialize low-level policy pi_l, its EMA shadow, and its optimizer."""
         self.pi_l = FiLMDiffusionNet(
             self.state_dim, self.subgoal_dim, self.action_dim, self.horizon
         ).to(self.device)
         self.pi_l_ema = deepcopy(self.pi_l).eval().requires_grad_(False)
         self._ema_step = 0
-        self.opt_h = torch.optim.AdamW(
-            self.pi_h.parameters(), lr=self.lr, weight_decay=1e-4
-        )
-        self.opt_l = torch.optim.AdamW(
-            self.pi_l.parameters(), lr=self.lr, weight_decay=1e-4
-        )
+        self.reset_low_optimizer(lr_scale=lr_scale, sync_from_ema=False)
+
+    def reset_models(self):
+        """Reinitialize both levels before retraining from scratch."""
+        self.reset_high()
+        self.reset_low()
 
     def encode_prev_subgoal(self, z_prev: str) -> int:
         if z_prev == NONE_SUBGOAL:
@@ -453,11 +556,17 @@ class HierarchicalAgent:
         g_embs: torch.Tensor,
         prev_idxs: torch.Tensor,
         target_idxs: torch.Tensor,
+        state_noise: float = 0.02,
+        label_smoothing: float = 0.05,
     ) -> float:
         self.pi_h.train()
         s_norm = self.normalizer.normalize(states.to(self.device))
+        if state_noise > 0.0:
+            s_norm = s_norm + state_noise * torch.randn_like(s_norm)
         logits = self.pi_h(s_norm, g_embs.to(self.device), prev_idxs.to(self.device))
-        loss = F.cross_entropy(logits, target_idxs.to(self.device))
+        loss = F.cross_entropy(
+            logits, target_idxs.to(self.device), label_smoothing=label_smoothing
+        )
         self.opt_h.zero_grad()
         loss.backward()
         nn.utils.clip_grad_norm_(self.pi_h.parameters(), 1.0)
@@ -574,6 +683,7 @@ class HierarchicalAgent:
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         torch.save(
             {
+                "model_version": self.MODEL_VERSION,
                 "state_dim": self.state_dim,
                 "vocab": self.vocab,
                 "action_dim": self.action_dim,
@@ -597,6 +707,12 @@ class HierarchicalAgent:
         device: str = "cpu",
     ) -> "HierarchicalAgent":
         ckpt = torch.load(path, map_location=device, weights_only=True)
+        ver = int(ckpt.get("model_version", 1))
+        if ver != cls.MODEL_VERSION:
+            raise RuntimeError(
+                f"Checkpoint {path!r} has model_version={ver}, expected {cls.MODEL_VERSION}. "
+                "Please retrain BC checkpoints with train_bc.py."
+            )
         agent = cls(
             state_dim=int(ckpt["state_dim"]),
             vocab=list(ckpt["vocab"]),

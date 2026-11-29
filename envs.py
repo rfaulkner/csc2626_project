@@ -343,8 +343,8 @@ class ColorSortEnv(_MultiCubeBaseEnv):
     def __init__(self, *args, **kwargs):
         self.pairs: list[tuple[str, str]] = [("red", "red"), ("green", "green")]
         is_exec = kwargs.get("variant") == "exec"
-        self.bin_tol = 0.0135 if is_exec else 0.036
-        self.act_noise = 0.048 if is_exec else 0.0
+        self.bin_tol = 0.018 if is_exec else 0.036
+        self.act_noise = 0.0
         super().__init__(*args, **kwargs)
         if self.is_exec:
             self.push_prob = 0.045
