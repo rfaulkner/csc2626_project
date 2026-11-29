@@ -299,3 +299,51 @@ Both changes made the task easier, and together they leave no headroom. Restorin
 noise and tolerance while keeping the expert fix (put tolerance 0.008 < bin_tol) gives BC 0.47,
 close to the old 0.51. That keeps sort/exec an execution-heavy variant with room to improve and
 matches the setup text in the draft. Ryan's call, since envs.py is his area.
+
+## Pilot on the new code (policy-fixes + dst gate loss), original loop
+
+Code: `route` + `ryan/policy-fixes` + gate loss (test branch `test/merge-ryan`, snapshot 8a039f3).
+This includes his upweighting, 0.95 gate and pi_h changes, but not budget pacing or sticky LANG
+(not written yet). sort/exec uses the original noise 0.048 and bin_tol 0.0135 with his expert
+fix. BC checkpoints from the A/B above. 5 seeds, B=100. Each task (6 conditions) took about 30 min.
+Results: `/scratch/dyyjkd/csc2626/results_v2`, report in `summary_v2/week4_report.md`.
+
+Final success (mean of 5 seeds). In parentheses: old dst pilot on the original models.
+
+| Variant | BC | LANG | ACT λ0 | ACT λ0.1 | ROUTE λ0 | ROUTE λ0.1 |
+|---|---|---|---|---|---|---|
+| stack/semantic | 0.54 (0.51) | 0.55 (0.55) | 0.46 (0.29) | 0.46 (0.48) | 0.54 (0.50) | 0.54 (0.47) |
+| stack/exec | 0.33 (0.29) | **0.62** (0.35) | 0.58 (0.56) | 0.60 (0.59) | **0.64** (0.54) | 0.59 (0.54) |
+| sort/semantic | 0.50 (0.19) | 0.50 (0.21) | 0.54 (0.23) | 0.54 (0.23) | 0.54 (0.22) | 0.51 (0.23) |
+| sort/exec | 0.48 (0.53) | 0.49 (0.55) | 0.53 (0.52) | 0.47 (0.53) | 0.47 (0.54) | 0.48 (0.53) |
+
+- stack/exec: every channel beats BC (paired p: LANG 0.005, ACT λ0 0.02, ROUTE λ0 0.002). LANG
+  now matches ACT (+0.04, p=0.52). In the old pilot ACT won here by 0.21.
+- Nothing else beats BC. stack/semantic: LANG +0.01, ROUTE +0.00, ACT λ0 -0.08 (p=0.10).
+  sort/semantic: all within 0.04 (p>0.28). sort/exec: all within 0.04 (p>0.43).
+- Budgets are matched: runs spend 92-100 of B=100, except ACT λ0 on stack/exec (72) and
+  sort/semantic (81).
+- Queries still bunch early. LANG reaches 3-5 distinct episodes per round of 20, and the last
+  queried episode is 3-8 (problem 1).
+
+Why LANG works on stack/exec. Of the queries where the learner's subgoal was wrong, 89% are
+recovery: the learner wants to place a cube it no longer holds and the answer is to pick it
+again. The same holds on sort/exec (87%), but there only 0.20 of BC episodes are
+language-fixable (vs 0.40 on stack/exec). On the semantic variants recovery is 43-52% of the
+wrong subgoals, and true choice errors make up the rest (wrong cube to pick 30-33%, wrong place
+target 9-21%). Language labels fix a repeated pattern like re-picking more easily than
+instruction-specific choices. For RQ2, the language-fixable label predicts where LANG helps
+(stack/exec), while the root-cause label calls stack/exec failures 100% execution.
+
+### Ablation: correction upweighting off (CSC2626_CORR_FRAC_H/L=0)
+
+| Variant | LANG on / off | ACT λ0 on / off | ROUTE λ0 on / off |
+|---|---|---|---|
+| stack/semantic | 0.55 / 0.51 | 0.46 / 0.48 | 0.54 / 0.51 |
+| stack/exec | 0.62 / 0.54 | 0.58 / 0.67 | 0.64 / 0.59 |
+| sort/semantic | 0.50 / 0.51 | 0.54 / 0.53 | 0.54 / 0.55 |
+| sort/exec | 0.49 / 0.51 | 0.53 / 0.56 | 0.47 / 0.50 |
+
+No difference is significant (all p>0.12). Upweighting is not what made LANG work on stack/exec:
+LANG still reaches 0.54 without it, against 0.35 on the original models. The gain comes from his
+other changes, most likely the pi_h regularization (dropout, label smoothing, state noise).
