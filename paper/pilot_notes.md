@@ -281,3 +281,21 @@ p-values are paired t-tests over seeds.
   improve it, so it no longer tests the channels. It needs a harder setting (test below).
 - Calibrated gate fire rate is 9% of decisions on every variant (was about 20-25%). Label
   smoothing in pi_h raises tau_h well above the 0.05 floor (0.33-1.8).
+
+### Which sort/exec change removed the headroom
+
+BC on policy-fixes + dst gate loss, 5 seeds, train_bc's own evaluation (100 episodes). The demos are
+the committed ones from Nov 25 in every row. Expert success comes from collecting 40 fresh demos
+with the scripted expert and its new 0.008 put tolerance.
+
+| Action noise | bin_tol | BC success | Expert success |
+|---|---|---|---|
+| 0 (policy-fixes) | 0.018 (policy-fixes) | 0.98 | not measured |
+| 0.048 | 0.018 | 0.73 | 91% |
+| 0 | 0.0135 | 0.83 | 100% |
+| 0.048 (original) | 0.0135 (original) | 0.47 | 85% |
+
+Both changes made the task easier, and together they leave no headroom. Restoring the original
+noise and tolerance while keeping the expert fix (put tolerance 0.008 < bin_tol) gives BC 0.47,
+close to the old 0.51. That keeps sort/exec an execution-heavy variant with room to improve and
+matches the setup text in the draft. Ryan's call, since envs.py is his area.
