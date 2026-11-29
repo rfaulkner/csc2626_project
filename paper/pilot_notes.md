@@ -388,3 +388,20 @@ u_h ranks wrong subgoals well (AUROC 0.81 everywhere). The 0.95 quantile makes i
 rarely: at a 5% fire rate it catches 13% of wrong subgoals, at 15% it catches 34-58%, and at 25%
 it catches 52-71%. On sort/semantic u_l carries no information about subgoal errors (AUROC
 0.53), so the OR gate spends LANG queries on decisions where the subgoal is right.
+
+### Targeting: LANG gated on u_h only, tau_h at the 75th percentile
+
+tau_h set per seed to the 75th percentile of round-1 u_h in the full-label runs (0.49-1.14,
+against 0.95-quantile values of 1.46-1.89); u_l does not trigger queries. 5 seeds.
+
+| Variant | BC | LANG default gate B100 / B300 | LANG u_h q75 B100 / B300 |
+|---|---|---|---|
+| stack/semantic | 0.54 | 0.55 / 0.52 | 0.57 / 0.58 |
+| sort/semantic | 0.50 | 0.50 / 0.51 | 0.56 / **0.69** |
+
+- sort/semantic at B=300: 0.69 vs 0.51 with the default gate (p=0.014) and vs BC 0.50 (p=0.005).
+  The u_h gate spends the whole budget (300 vs 208) on decisions where pi_h is uncertain.
+- stack/semantic does not move at these budgets (p>0.38), although full labels reach 0.70.
+- So on the semantic variants the gate decides whether LANG helps at all. Options for the
+  final sweep (problem 1): lower the u_h quantile to about 0.75, pace queries over the round,
+  and add a larger budget (B=300) next to B=100.
