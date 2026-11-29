@@ -405,3 +405,22 @@ against 0.95-quantile values of 1.46-1.89); u_l does not trigger queries. 5 seed
 - So on the semantic variants the gate decides whether LANG helps at all. Options for the
   final sweep (problem 1): lower the u_h quantile to about 0.75, pace queries over the round,
   and add a larger budget (B=300) next to B=100.
+
+### Noise-free sort/exec settings (Ryan keeps action noise off)
+
+Ryan confirmed that dropping the action noise is deliberate and recollected the sort/exec demos
+under his settings (6d8c3ec). His BC on them: 0.97. BC (policy-fixes + dst gate loss) on his new
+demos, no action noise, 5 seeds, train_bc evaluation (100 episodes):
+
+| bin_tol | Pushes (prob / vel) | BC success | Expert success |
+|---|---|---|---|
+| 0.018 (his) | 0.045 / 0.075 (his) | 0.97 (his run) | not measured |
+| 0.0135 | 0.045 / 0.075 | 0.92 | 100% |
+| 0.010 | 0.045 / 0.075 | **0.71** | 87% |
+| 0.018 | 0.09 / 0.10 | 0.99 | 100% |
+| 0.0135 | 0.09 / 0.10 | 0.93 | 100% |
+
+Stronger pushes change nothing. Pushes only nudge cubes resting on the table, and a closed-loop
+policy re-targets them. Without noise, only a tighter tolerance makes the task harder:
+bin_tol 0.010 leaves BC at 0.71 with the expert at 87%. For comparison, the original noise
+(0.048) with bin_tol 0.0135 gave BC 0.47 with the expert at 85%.
