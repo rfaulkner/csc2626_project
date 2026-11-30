@@ -424,3 +424,57 @@ Stronger pushes change nothing. Pushes only nudge cubes resting on the table, an
 policy re-targets them. Without noise, only a tighter tolerance makes the task harder:
 bin_tol 0.010 leaves BC at 0.71 with the expert at 87%. For comparison, the original noise
 (0.048) with bin_tol 0.0135 gave BC 0.47 with the expert at 85%.
+
+## Gate pilot: pacing and a lower u_h quantile
+
+Code: `test/merge-ryan` plus a TEST ONLY linear pacing rule (9abdd84, `CSC2626_PACE=1`). By the
+end of episode e a run may have spent at most (e+1)/20 of the round budget, and unused share
+carries over. This stands in for Ryan's budget-aware gate. Thresholds come from
+`tools/gate_scores.py` on the same 20 calibration rollouts per checkpoint, with tau_l at q0.95
+in every row. λ=0, 5 seeds, the BC checkpoints above. sort/exec is noise-free with bin_tol 0.010
+(BC 0.72 on run_iil's evaluation). Outputs: `results_gate3_{q95,q75,q75m40}`, table from
+`sweeps/analyze_gate3.py` (both in `/scratch/dyyjkd/csc2626`).
+
+Final success, B=100 / B=300. "q75, floor" means tau_h = max(q0.75, 0.4). On the semantic
+variants every q0.75 threshold is already above 0.4, so the floor changes nothing there.
+
+| Variant | BC | Gate | LANG | ACT | ROUTE |
+|---|---|---|---|---|---|
+| stack/semantic | 0.54 | q95, unpaced (pilot above) | 0.55 / 0.52 | 0.46 / 0.40 | 0.54 / 0.50 |
+| | | q95, paced | 0.50 / 0.49 | 0.47 / 0.44 | 0.51 / 0.45 |
+| | | q75 (= q75, floor), paced | 0.55 / **0.63** | 0.41 / 0.36 | 0.56 / 0.53 |
+| stack/exec | 0.33 | q95, unpaced | 0.62 / 0.63 | 0.58 / 0.58 | 0.64 / 0.62 |
+| | | q95, paced | 0.62 / 0.61 | 0.65 / 0.69 | 0.65 / 0.58 |
+| | | q75, paced | 0.53 / 0.60 | 0.62 / 0.65 | 0.55 / 0.53 |
+| | | q75, floor, paced | 0.65 / 0.65 | 0.62 / 0.68 | 0.62 / 0.56 |
+| sort/semantic | 0.50 | q95, unpaced | 0.50 / 0.51 | 0.54 / 0.54 | 0.54 / 0.53 |
+| | | q95, paced | 0.54 / 0.59 | 0.54 / 0.54 | 0.54 / 0.64 |
+| | | q75 (= q75, floor), paced | **0.70 / 0.78** | 0.52 / 0.54 | 0.67 / 0.77 |
+| sort/exec (bin_tol 0.010) | 0.72 | q95, paced | 0.73 / 0.62 | 0.63 / 0.62 | 0.64 / 0.66 |
+| | | q75, paced | 0.74 / 0.70 | 0.65 / 0.68 | 0.63 / 0.61 |
+| | | q75, floor, paced | 0.74 / 0.65 | 0.66 / 0.68 | 0.63 / 0.63 |
+
+- Pacing spreads the queries. LANG now queries 13-20 of the 20 episodes in a round (3-5 without
+  pacing) and spends 92-100% of the budget.
+- On the semantic variants the lower quantile is what makes LANG work. sort/semantic: LANG 0.70
+  at B=100 (p=0.03 vs BC) and 0.78 at B=300 (p=0.003). stack/semantic: 0.63 at B=300 (p=0.09).
+  With q95 and pacing they stay at 0.49-0.59.
+- With q75 (floor), LANG beats ACT on both semantic variants. stack/semantic: +0.14 at B=100
+  (paired p=0.04) and +0.27 at B=300 (p=0.002). sort/semantic: +0.18 (p=0.009) and +0.24
+  (p=0.001). ACT stays at or below BC there (stack/semantic B=300: 0.36, p=0.007 vs BC).
+- Entropy floor. With label smoothing 0.05, a confident pi_h still has about 0.29 nats of
+  entropy. On the exec variants 95% of calibration decisions sit below 0.35, so q0.75 lands at
+  about 0.30 and the u_h gate fires at random among confident decisions. On stack/exec only 13%
+  of LANG queries then hit a wrong subgoal (38% at q95), and LANG drops to 0.53. A floor of 0.4
+  restores it (0.65 / 0.65) and cuts the exec fire rate from 27-29% to 5-20%. The current
+  min_tau_h=0.05 is below the floor and has no effect.
+- stack/exec: every channel helps by about the same amount (LANG - ACT: +0.02, p=0.49 at B=100;
+  -0.03, p=0.50 at B=300).
+- sort/exec at bin_tol 0.010: no channel beats BC, and ACT and ROUTE fall below it (ACT -0.06 to
+  -0.10). 85% of ACT takeovers are on pick subgoals, because u_l peaks while grasping, but the
+  failures at this tolerance are placement misses. More expert pick data does not fix them.
+- ROUTE follows LANG on the semantic variants (within 0.03, except stack/semantic B=300: -0.10,
+  p=0.25). It does not beat the best single channel on any variant.
+
+Suggested final gate: tau_h = max(q0.75, 0.4), tau_l = q0.95, pacing within each round
+(Ryan's budget-aware gate), and B=300 next to B=100.
