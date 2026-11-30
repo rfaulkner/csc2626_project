@@ -32,7 +32,8 @@ readonly VARIANTS=(semantic exec semantic exec)
 readonly IDX="${SLURM_ARRAY_TASK_ID:-0}"
 readonly TASK="${TASKS[${IDX}]}"
 readonly VARIANT="${VARIANTS[${IDX}]}"
-readonly NUM_DEMOS="${NUM_DEMOS:-50}"
+readonly DEFAULT_DEMOS=$([[ "${TASK}" == "sort" && "${VARIANT}" == "exec" ]] && echo "${SORT_EXEC_DEMOS:-15}" || echo 50)
+readonly NUM_DEMOS="${NUM_DEMOS:-${DEFAULT_DEMOS}}"
 readonly SEEDS="${SEEDS:-0 1 2 3 4}"
 
 demos_file="data/demos_${TASK}_${VARIANT}.pt"

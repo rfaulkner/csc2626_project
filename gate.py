@@ -18,10 +18,10 @@ class GateThresholds:
 
     tau_h: float
     tau_l: float
-    quantile_h: float = 0.95
+    quantile_h: float = 0.75
     quantile_l: float = 0.95
-    fire_rate: float = 0.08
-    min_tau_h: float = 0.05
+    fire_rate: float = 0.15
+    min_tau_h: float = 0.40
 
     def query_high(self, u_h: float) -> bool:
         return u_h > self.tau_h
@@ -48,9 +48,9 @@ def calibrate_thresholds(
     agent: HierarchicalAgent,
     n_episodes: int = 20,
     seed_offset: int = 5000,
-    quantile_h: float = 0.95,
+    quantile_h: float = 0.75,
     quantile_l: float = 0.95,
-    min_tau_h: float = 0.05,
+    min_tau_h: float = 0.40,
 ) -> GateThresholds:
     """Calibrate (tau_h, tau_l) once on held-out rollouts of the initial BC policy."""
     u_h_scores: list[float] = []
@@ -93,7 +93,7 @@ def calibrate_thresholds(
     fire_rate = (
         float(np.mean([(uh > tau_h) or (ul > tau_l) for uh, ul in zip(u_h_scores, u_l_scores)]))
         if u_h_scores
-        else 0.08
+        else 0.15
     )
     return GateThresholds(
         tau_h=tau_h,

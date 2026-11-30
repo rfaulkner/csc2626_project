@@ -54,6 +54,9 @@ class _MultiCubeBaseEnv(BaseEnv):
     SUPPORTED_ROBOTS = ["panda"]
     agent: Panda
     vocab: list[str] = []
+    EXEC_HALF_SIZE: float = 0.016
+    EXEC_QPOS_NOISE: float = 0.05
+    EXEC_YAW_LIM: float = 0.35
 
     def __init__(
         self,
@@ -66,8 +69,8 @@ class _MultiCubeBaseEnv(BaseEnv):
             raise ValueError(f"Unknown variant: {variant!r}")
         self.variant = variant
         self.is_exec = variant == "exec"
-        self.half_size_val = 0.016 if self.is_exec else 0.020
-        self.qpos_noise = 0.05 if self.is_exec else 0.015
+        self.half_size_val = self.EXEC_HALF_SIZE if self.is_exec else 0.020
+        self.qpos_noise = self.EXEC_QPOS_NOISE if self.is_exec else 0.015
         self.push_prob = 0.03 if self.is_exec else 0.0
         self.push_vel = 0.055
         self.instruction: str = ""
@@ -120,7 +123,7 @@ class _MultiCubeBaseEnv(BaseEnv):
             device=self.device,
         )
         radius = float(np.hypot(self.half_size_val, self.half_size_val) + 0.028)
-        yaw_lim = 0.35 if self.is_exec else 0.15
+        yaw_lim = self.EXEC_YAW_LIM if self.is_exec else 0.15
         for idx, c in enumerate(COLORS):
             xyz = torch.zeros((b, 3), device=self.device)
             xyz[:, 2] = self.half_size_val
@@ -334,6 +337,9 @@ class ColorSortEnv(_MultiCubeBaseEnv):
     """Sort 2 instructed cubes into instructed target bins in order."""
 
     vocab = SORT_VOCAB
+    EXEC_HALF_SIZE = 0.014
+    EXEC_QPOS_NOISE = 0.10
+    EXEC_YAW_LIM = 0.55
     BIN_POS: dict[str, tuple[float, float]] = {
         "red": (0.13, -0.15),
         "green": (0.13, 0.00),
@@ -343,7 +349,7 @@ class ColorSortEnv(_MultiCubeBaseEnv):
     def __init__(self, *args, **kwargs):
         self.pairs: list[tuple[str, str]] = [("red", "red"), ("green", "green")]
         is_exec = kwargs.get("variant") == "exec"
-        self.bin_tol = 0.018 if is_exec else 0.036
+        self.bin_tol = 0.015 if is_exec else 0.036
         self.act_noise = 0.0
         super().__init__(*args, **kwargs)
         if self.is_exec:

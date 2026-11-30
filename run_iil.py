@@ -100,17 +100,18 @@ def expert_takeover(
 ) -> Takeover:
     """Let the scripted expert drive toward `z_star` for at most `k_budget` steps.
 
-    Stops early when z_star is achieved, the task succeeds, or the episode ends.
-    The visited (state, z, action) tuples are returned for aggregation into D_l.
+    Queries `u.oracle_subgoal()` at every step so recovery actions (e.g., re-picking
+    a dropped cube) are labeled with their true subgoal instead of a frozen `z_star`.
+    Stops early when `z_star` is achieved, the task succeeds, or the episode ends.
     """
     u = env.unwrapped
     act_expert.reset()
-    z_idx = agent.subgoal_to_idx[z_star]
     tk = Takeover(obs=obs, steps=steps, k_steps=0, subgoal_done=False, episode_done=False)
     while tk.k_steps < k_budget and tk.steps < max_steps:
-        a_star = act_expert.act(env, z_star)
+        z_cur, _ = u.oracle_subgoal()
+        a_star = act_expert.act(env, z_cur)
         tk.states.append(tk.obs[0].float().cpu())
-        tk.z_idxs.append(z_idx)
+        tk.z_idxs.append(agent.subgoal_to_idx[z_cur])
         tk.actions.append(a_star)
         tk.obs, _, term, trunc, info = env.step(a_star)
         tk.steps += 1
@@ -145,6 +146,8 @@ def run_interaction_round(
     episodes: int,
     cf_limit: int,
     rng: np.random.RandomState,
+    pace: bool = True,
+    sticky_lang: bool = True,
 ) -> dict[str, float]:
     """Collect one round of interactive rollouts and aggregate supervision into Dh/Dl."""
     u = env.unwrapped
@@ -156,6 +159,9 @@ def run_interaction_round(
     new_dh_s, new_dh_g, new_dh_prev, new_dh_tgt = [], [], [], []
     new_dl_s, new_dl_z, new_dl_chunks = [], [], []
     events: list[dict] = []
+
+    min_tk_steps = agent.exec_steps if lam > 0.0 else 0
+    min_takeover_cost = 1.0 + lam * min_tk_steps
 
     def add_label(state: torch.Tensor, prev: str, z: str):
         """Queue a (state, instruction, prev subgoal) -> z example for D_h."""
@@ -169,26 +175,47 @@ def run_interaction_round(
         act_expert.reset()
         prev_z = NONE_SUBGOAL
         active_z: str | None = None
+        forced_z: str | None = None
+        forced_steps = 0
         steps = 0
+        # Linear carryover pacing: spread queries across episodes while letting
+        # unused budget roll forward and full takeovers finish against round_budget.
+        ep_budget_cap = (
+            round_budget * (ep + 1) / max(episodes, 1) if pace else round_budget
+        )
 
         while steps < max_steps:
             if active_z is not None and u.is_subgoal_achieved(active_z):
                 prev_z = active_z
+                if forced_z == active_z:
+                    forced_z = None
+                    forced_steps = 0
+            if forced_z is not None and forced_steps >= k_max:
+                forced_z = None
+                forced_steps = 0
 
             state = obs[0].float().cpu()
-            active_z, u_h = agent.predict_subgoal(state, u.instruction, prev_z)
-            chunk = agent.sample_chunk(state, active_z)
-            u_l = agent.diffusion_loss_score(state, active_z, chunk)
-
-            if channel == "bc":
-                fire = False
-            elif channel.startswith("random_"):
-                fire = bool(rng.rand() < random_prob)
+            u_h = 0.0
+            u_l = 0.0
+            if forced_z is not None:
+                active_z = forced_z
+                chunk = agent.sample_chunk(state, active_z)
+                can_query = False
             else:
-                fire = gate.should_query(u_h, u_l)
+                active_z, u_h = agent.predict_subgoal(state, u.instruction, prev_z)
+                chunk = agent.sample_chunk(state, active_z)
+                u_l = agent.diffusion_loss_score(state, active_z, chunk)
 
-            min_query_cost = 1.0 if channel in LANG_FIRST else 1.0 + lam
-            can_query = fire and (spent + min_query_cost <= round_budget + 1e-9)
+                if channel == "bc":
+                    fire = False
+                elif channel.startswith("random_"):
+                    fire = bool(rng.rand() < random_prob)
+                else:
+                    fire = gate.should_query(u_h, u_l)
+
+                min_query_cost = 1.0 if channel in LANG_FIRST else min_takeover_cost
+                can_query = fire and (spent + min_query_cost <= ep_budget_cap + 1e-9)
+
             if can_query:
                 if cf_env is not None and cf_checks < cf_limit:
                     snap = u.save_snapshot()
@@ -221,6 +248,9 @@ def run_interaction_round(
                     event.update(z_answer=z_star, action="lang")
                     active_z = z_star
                     chunk = agent.sample_chunk(state, active_z)
+                    if sticky_lang:
+                        forced_z = z_star
+                        forced_steps = 0
                 elif channel == "route":
                     # Language-first routing: always ask for z* (cost 1, label -> D_h).
                     # z* != z means a semantic error, so switch as in LANG. If z* == z
@@ -234,7 +264,10 @@ def run_interaction_round(
                         event["action"] = "switch"
                         active_z = z_star
                         chunk = agent.sample_chunk(state, active_z)
-                    elif gate.query_low(u_l) and spent + 1.0 + lam <= round_budget + 1e-9:
+                        if sticky_lang:
+                            forced_z = z_star
+                            forced_steps = 0
+                    elif gate.query_low(u_l) and spent + min_takeover_cost <= round_budget + 1e-9:
                         event["action"] = "escalate"
                         # The expert executes the true subgoal even if z* was noisy.
                         takeover_z = z_true
@@ -274,18 +307,25 @@ def run_interaction_round(
 
             # Execute learner action chunk.
             done_ep = False
+            chunk_steps = 0
             for k in range(agent.exec_steps):
                 obs, _, term, trunc, info = env.step(chunk[k].cpu().numpy())
                 steps += 1
+                chunk_steps += 1
                 if bool(info["success"][0].item()):
                     done_ep = True
                     break
                 if u.is_subgoal_achieved(active_z):
                     prev_z = active_z
+                    if forced_z == active_z:
+                        forced_z = None
+                        forced_steps = 0
                     break
                 if bool(term[0]) or bool(trunc[0]) or steps >= max_steps:
                     done_ep = True
                     break
+            if forced_z is not None:
+                forced_steps += chunk_steps
             if done_ep:
                 break
 
@@ -310,6 +350,8 @@ def run_interaction_round(
         "round_cost": spent,
         "queries": queries,
         "query_precision": precision,
+        "new_dh": len(new_dh_s),
+        "new_dl": len(new_dl_z),
         "events": events,
     }
 
@@ -326,14 +368,38 @@ def main():
     p.add_argument("--eval_episodes", type=int, default=100)
     p.add_argument("--k_max", type=int, default=45)
     p.add_argument(
+        "--pace",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Pace round budget linearly across episodes with carryover.",
+    )
+    p.add_argument(
+        "--sticky_lang",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Hold language-corrected subgoals until achieved or k_max steps.",
+    )
+    p.add_argument(
+        "--reinit",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Reinitialize modified level weights from scratch each round (vs warm-start).",
+    )
+    p.add_argument(
+        "--finetune_lr_scale",
+        type=float,
+        default=0.5,
+        help="LR multiplier when --no-reinit warm-start fine-tuning is used.",
+    )
+    p.add_argument(
         "--random_prob",
         type=float,
         default=-1.0,
         help="Random gate firing prob; <0 uses calibrated gate.fire_rate.",
     )
     p.add_argument("--oracle_noise", type=float, default=0.0)
-    p.add_argument("--steps_h", type=int, default=1500)
-    p.add_argument("--steps_l", type=int, default=4000)
+    p.add_argument("--steps_h", type=int, default=1000)
+    p.add_argument("--steps_l", type=int, default=5000)
     p.add_argument("--batch_size", type=int, default=256)
     p.add_argument("--cf_samples_per_round", type=int, default=8)
     p.add_argument(
@@ -479,18 +545,27 @@ def main():
                 episodes=args.episodes_per_round,
                 cf_limit=args.cf_samples_per_round,
                 rng=rng,
+                pace=args.pace,
+                sticky_lang=args.sticky_lang,
             )
             cum_cost += r_stats["round_cost"]
             total_queries += int(r_stats["queries"])
             all_events.extend({"round": r, **e} for e in r_stats["events"])
-            train_on_datasets(
-                agent,
-                dh,
-                dl,
-                steps_h=args.steps_h,
-                steps_l=args.steps_l,
-                batch_size=args.batch_size,
-            )
+            train_h = r_stats["new_dh"] > 0
+            train_l = r_stats["new_dl"] > 0
+            if train_h or train_l:
+                train_on_datasets(
+                    agent,
+                    dh,
+                    dl,
+                    steps_h=args.steps_h,
+                    steps_l=args.steps_l,
+                    batch_size=args.batch_size,
+                    reinit=args.reinit,
+                    train_h=train_h,
+                    train_l=train_l,
+                    lr_scale=1.0 if args.reinit else args.finetune_lr_scale,
+                )
             n_eval = (
                 args.eval_episodes
                 if r == args.rounds
