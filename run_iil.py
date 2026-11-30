@@ -4,25 +4,32 @@ from __future__ import annotations
 
 import argparse
 import csv
+from dataclasses import dataclass, field
 import json
 import os
 
 import numpy as np
 import torch
 
+from attribution import evaluate_policy_attributed
 from collect_demos import build_chunks_within_subgoal
 from envs import NONE_SUBGOAL, make_env
 from expert import LanguageOracle, ScriptedPickPlaceExpert
 from gate import GateThresholds
 from models import HierarchicalAgent
 from train_bc import (
-    evaluate_policy,
     set_seed,
     train_on_datasets,
     unpack_demo_datasets,
 )
 
-CHANNELS = ("bc", "lang", "act", "act_label", "random_lang", "random_act")
+CHANNELS = ("bc", "lang", "act", "act_label", "random_lang", "random_act", "route")
+# Channels whose first payment on a query is a cost-1 language label.
+LANG_FIRST = ("lang", "random_lang", "route")
+EVENT_FIELDS = (
+    "round", "episode", "step", "u_h", "u_l", "gate_h", "gate_l",
+    "z_learner", "z_true", "z_answer", "action", "k_steps", "cost",
+)
 
 
 def counterfactual_would_fail(
@@ -58,6 +65,68 @@ def counterfactual_would_fail(
     return True
 
 
+@dataclass
+class Takeover:
+    """Outcome of one expert action takeover."""
+
+    obs: torch.Tensor
+    steps: int  # episode step counter after the takeover
+    k_steps: int  # expert steps actually executed (cost = fixed + lam * k_steps)
+    subgoal_done: bool
+    episode_done: bool
+    states: list[torch.Tensor] = field(default_factory=list)
+    z_idxs: list[int] = field(default_factory=list)
+    actions: list[np.ndarray] = field(default_factory=list)
+
+
+def takeover_step_budget(
+    round_budget: float, spent: float, lam: float, k_max: int, fixed_cost: float = 1.0
+) -> int:
+    """Max expert steps affordable after paying `fixed_cost` on top of `spent`."""
+    if lam <= 0.0:
+        return k_max
+    return min(k_max, int((round_budget - spent - fixed_cost + 1e-9) // lam))
+
+
+def expert_takeover(
+    env,
+    obs,
+    act_expert: ScriptedPickPlaceExpert,
+    agent: HierarchicalAgent,
+    z_star: str,
+    k_budget: int,
+    steps: int,
+    max_steps: int,
+) -> Takeover:
+    """Let the scripted expert drive toward `z_star` for at most `k_budget` steps.
+
+    Stops early when z_star is achieved, the task succeeds, or the episode ends.
+    The visited (state, z, action) tuples are returned for aggregation into D_l.
+    """
+    u = env.unwrapped
+    act_expert.reset()
+    z_idx = agent.subgoal_to_idx[z_star]
+    tk = Takeover(obs=obs, steps=steps, k_steps=0, subgoal_done=False, episode_done=False)
+    while tk.k_steps < k_budget and tk.steps < max_steps:
+        a_star = act_expert.act(env, z_star)
+        tk.states.append(tk.obs[0].float().cpu())
+        tk.z_idxs.append(z_idx)
+        tk.actions.append(a_star)
+        tk.obs, _, term, trunc, info = env.step(a_star)
+        tk.steps += 1
+        tk.k_steps += 1
+        if bool(info["success"][0].item()):
+            tk.episode_done = True
+            break
+        if u.is_subgoal_achieved(z_star):
+            tk.subgoal_done = True
+            break
+        if bool(term[0]) or bool(trunc[0]):
+            tk.episode_done = True
+            break
+    return tk
+
+
 def run_interaction_round(
     env,
     cf_env,
@@ -86,6 +155,14 @@ def run_interaction_round(
 
     new_dh_s, new_dh_g, new_dh_prev, new_dh_tgt = [], [], [], []
     new_dl_s, new_dl_z, new_dl_chunks = [], [], []
+    events: list[dict] = []
+
+    def add_label(state: torch.Tensor, prev: str, z: str):
+        """Queue a (state, instruction, prev subgoal) -> z example for D_h."""
+        new_dh_s.append(state)
+        new_dh_g.append(u.instruction)
+        new_dh_prev.append(agent.encode_prev_subgoal(prev))
+        new_dh_tgt.append(agent.subgoal_to_idx[z])
 
     for ep in range(episodes):
         obs, _ = env.reset(seed=seed_base + ep)
@@ -110,7 +187,7 @@ def run_interaction_round(
             else:
                 fire = gate.should_query(u_h, u_l)
 
-            min_query_cost = 1.0 if channel in ("lang", "random_lang") else 1.0 + lam
+            min_query_cost = 1.0 if channel in LANG_FIRST else 1.0 + lam
             can_query = fire and (spent + min_query_cost <= round_budget + 1e-9)
             if can_query:
                 if cf_env is not None and cf_checks < cf_limit:
@@ -120,63 +197,80 @@ def run_interaction_round(
                         cf_true_positives += 1
 
                 queries += 1
+                z_true, oracle_prev = u.oracle_subgoal()
+                event = {
+                    "episode": ep,
+                    "step": steps,
+                    "u_h": round(float(u_h), 5),
+                    "u_l": round(float(u_l), 5),
+                    "gate_h": int(gate.query_high(u_h)),
+                    "gate_l": int(gate.query_low(u_l)),
+                    "z_learner": active_z,
+                    "z_true": z_true,
+                    "z_answer": "",
+                    "action": "",
+                    "k_steps": 0,
+                    "cost": 0.0,
+                }
+                spent_before = spent
+                takeover_z: str | None = None
                 if channel in ("lang", "random_lang"):
                     z_star = lang_oracle.query(env)
                     spent += 1.0
-                    new_dh_s.append(state)
-                    new_dh_g.append(u.instruction)
-                    new_dh_prev.append(agent.encode_prev_subgoal(prev_z))
-                    new_dh_tgt.append(agent.subgoal_to_idx[z_star])
+                    add_label(state, prev_z, z_star)
+                    event.update(z_answer=z_star, action="lang")
                     active_z = z_star
                     chunk = agent.sample_chunk(state, active_z)
+                elif channel == "route":
+                    # Language-first routing: always ask for z* (cost 1, label -> D_h).
+                    # z* != z means a semantic error, so switch as in LANG. If z* == z
+                    # but pi_l is still uncertain, language has ruled out a semantic
+                    # error, so escalate to an expert takeover (+1 + lam*k).
+                    z_star = lang_oracle.query(env)
+                    spent += 1.0
+                    add_label(state, prev_z, z_star)
+                    event["z_answer"] = z_star
+                    if z_star != active_z:
+                        event["action"] = "switch"
+                        active_z = z_star
+                        chunk = agent.sample_chunk(state, active_z)
+                    elif gate.query_low(u_l) and spent + 1.0 + lam <= round_budget + 1e-9:
+                        event["action"] = "escalate"
+                        # The expert executes the true subgoal even if z* was noisy.
+                        takeover_z = z_true
+                    else:
+                        event["action"] = "confirm"
                 else:
                     # Action takeover (act, random_act, act_label).
-                    z_star, oracle_prev = u.oracle_subgoal()
+                    event["action"] = "takeover"
                     if channel == "act_label":
-                        new_dh_s.append(state)
-                        new_dh_g.append(u.instruction)
-                        new_dh_prev.append(agent.encode_prev_subgoal(oracle_prev))
-                        new_dh_tgt.append(agent.subgoal_to_idx[z_star])
+                        add_label(state, oracle_prev, z_true)
+                    takeover_z = z_true
 
-                    k_budget = (
-                        k_max
-                        if lam <= 0.0
-                        else min(k_max, int((round_budget - spent - 1.0 + 1e-9) // lam))
+                if takeover_z is not None:
+                    k_budget = takeover_step_budget(round_budget, spent, lam, k_max)
+                    tk = expert_takeover(
+                        env, obs, act_expert, agent, takeover_z, k_budget, steps, max_steps
                     )
-                    act_expert.reset()
-                    tk_states, tk_z, tk_acts = [], [], []
-                    k_steps = 0
-                    z_idx = agent.subgoal_to_idx[z_star]
-                    done_ep = False
-                    while k_steps < k_budget and steps < max_steps:
-                        a_star = act_expert.act(env, z_star)
-                        tk_states.append(obs[0].float().cpu())
-                        tk_z.append(z_idx)
-                        tk_acts.append(a_star)
-                        obs, _, term, trunc, info = env.step(a_star)
-                        steps += 1
-                        k_steps += 1
-                        if bool(info["success"][0].item()):
-                            done_ep = True
-                            break
-                        if u.is_subgoal_achieved(z_star):
-                            prev_z = z_star
-                            active_z = None
-                            break
-                        if bool(term[0]) or bool(trunc[0]):
-                            done_ep = True
-                            break
-
-                    spent += 1.0 + lam * k_steps
-                    if tk_acts:
-                        new_dl_s.append(torch.stack(tk_states, dim=0))
-                        new_dl_z.extend(tk_z)
+                    obs, steps = tk.obs, tk.steps
+                    if tk.subgoal_done:
+                        prev_z = takeover_z
+                        active_z = None
+                    spent += 1.0 + lam * tk.k_steps
+                    if tk.actions:
+                        new_dl_s.append(torch.stack(tk.states, dim=0))
+                        new_dl_z.extend(tk.z_idxs)
                         new_dl_chunks.append(
-                            build_chunks_within_subgoal(tk_acts, tk_z, agent.horizon)
+                            build_chunks_within_subgoal(tk.actions, tk.z_idxs, agent.horizon)
                         )
-                    if done_ep or steps >= max_steps:
+                    event["k_steps"] = tk.k_steps
+                    event["cost"] = round(spent - spent_before, 4)
+                    events.append(event)
+                    if tk.episode_done or steps >= max_steps:
                         break
                     continue
+                event["cost"] = round(spent - spent_before, 4)
+                events.append(event)
 
             # Execute learner action chunk.
             done_ep = False
@@ -212,7 +306,12 @@ def run_interaction_round(
         dl["chunks"] = torch.cat([dl["chunks"], torch.cat(new_dl_chunks, dim=0)], dim=0)
 
     precision = cf_true_positives / cf_checks if cf_checks > 0 else float("nan")
-    return {"round_cost": spent, "queries": queries, "query_precision": precision}
+    return {
+        "round_cost": spent,
+        "queries": queries,
+        "query_precision": precision,
+        "events": events,
+    }
 
 
 def main():
@@ -237,6 +336,17 @@ def main():
     p.add_argument("--steps_l", type=int, default=4000)
     p.add_argument("--batch_size", type=int, default=256)
     p.add_argument("--cf_samples_per_round", type=int, default=8)
+    p.add_argument(
+        "--attr_cf_max",
+        type=int,
+        default=100,
+        help="Failed eval episodes re-run with oracle pi_h (round 0 and final round).",
+    )
+    p.add_argument(
+        "--attr_cf_every_round",
+        action="store_true",
+        help="Also run the counterfactual attribution on intermediate rounds.",
+    )
     p.add_argument("--skip_existing", action="store_true")
     p.add_argument("--demos", default=None)
     p.add_argument("--bc_dir", default=None)
@@ -288,6 +398,7 @@ def main():
         "channel",
         "lam",
         "budget",
+        "oracle_noise",
         "seed",
         "round",
         "cum_cost",
@@ -296,19 +407,29 @@ def main():
         "success",
         "semantic_fail_rate",
         "exec_fail_rate",
+        "sem_fail_div",
+        "exec_fail_div",
+        "sem_fail_cf",
+        "exec_fail_cf",
+        "cf_n",
+        "cf_div_agree",
         "dh_size",
         "dl_size",
     ]
 
     cum_cost = 0.0
     total_queries = 0
-    eval0_cache = os.path.join(bc_dir, f"eval0_n{args.eval_episodes}.json")
+    all_events: list[dict] = []
+    # v2: attributed evaluation. Older eval0_n*.json caches lack the new columns
+    # and may belong to a different checkpoint, so they are not reused.
+    eval0_cache = os.path.join(bc_dir, f"eval0_n{args.eval_episodes}_v2.json")
     if os.path.exists(eval0_cache):
         with open(eval0_cache, "r", encoding="utf-8") as f:
             eval0 = json.load(f)
     else:
-        eval0 = evaluate_policy(
-            env, agent, n_episodes=args.eval_episodes, seed_offset=20000
+        eval0 = evaluate_policy_attributed(
+            env, agent, n_episodes=args.eval_episodes, seed_offset=20000,
+            cf_max=args.attr_cf_max,
         )
         tmp_cache = f"{eval0_cache}.{os.getpid()}"
         with open(tmp_cache, "w", encoding="utf-8") as f:
@@ -321,6 +442,7 @@ def main():
             "channel": args.channel,
             "lam": args.lam,
             "budget": args.budget,
+            "oracle_noise": args.oracle_noise,
             "seed": args.seed,
             "round": 0,
             "cum_cost": 0.0,
@@ -360,6 +482,7 @@ def main():
             )
             cum_cost += r_stats["round_cost"]
             total_queries += int(r_stats["queries"])
+            all_events.extend({"round": r, **e} for e in r_stats["events"])
             train_on_datasets(
                 agent,
                 dh,
@@ -373,8 +496,9 @@ def main():
                 if r == args.rounds
                 else min(args.eval_episodes, 50)
             )
-            eval_r = evaluate_policy(
-                env, agent, n_episodes=n_eval, seed_offset=20000
+            eval_r = evaluate_policy_attributed(
+                env, agent, n_episodes=n_eval, seed_offset=20000,
+                cf_max=args.attr_cf_max if (r == args.rounds or args.attr_cf_every_round) else 0,
             )
 
         row = {
@@ -383,6 +507,7 @@ def main():
             "channel": args.channel,
             "lam": args.lam,
             "budget": args.budget,
+            "oracle_noise": args.oracle_noise,
             "seed": args.seed,
             "round": r,
             "cum_cost": round(cum_cost, 4),
@@ -396,13 +521,20 @@ def main():
         print(
             f"[Round {r}/{args.rounds}] cost={cum_cost:.1f} queries={total_queries} "
             f"prec={r_stats['query_precision']:.2f} success={eval_r['success']:.3f} "
-            f"(sem_fail={eval_r['semantic_fail_rate']:.2f}, exec_fail={eval_r['exec_fail_rate']:.2f})"
+            f"(sem_fail={eval_r['semantic_fail_rate']:.2f}, exec_fail={eval_r['exec_fail_rate']:.2f}; "
+            f"root-cause sem={eval_r.get('sem_fail_div', float('nan')):.2f}, "
+            f"lang-fixable={eval_r.get('sem_fail_cf', float('nan')):.2f})"
         )
 
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
+    if args.channel != "bc":
+        with open(os.path.join(out_dir, "queries.csv"), "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=EVENT_FIELDS)
+            writer.writeheader()
+            writer.writerows(all_events)
     with open(os.path.join(out_dir, "config.json"), "w", encoding="utf-8") as f:
         json.dump(vars(args), f, indent=2)
     agent.save(os.path.join(out_dir, "final_ckpt.pt"))

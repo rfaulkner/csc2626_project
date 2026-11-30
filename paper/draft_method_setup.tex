@@ -1,0 +1,133 @@
+% Draft sections for the final report: method details, ROUTE, failure
+% attribution, and experimental setup. Intro / related work / problem
+% definition can be carried over from the proposal. Citation keys are
+% placeholders: match them to the proposal's bib file.
+% Numbers marked TODO must be filled from results once the final sweep is done.
+
+\section{Method}
+\label{sec:method}
+
+\paragraph{Hierarchical policy.}
+% Updated to Ryan's policy-fixes models (MODEL_VERSION=2).
+The high-level policy $\pi_h(z \mid s, g)$ is a two-layer transformer encoder ($d=128$, 4 heads) over five tokens.
+The tokens are the normalized state, a frozen CLIP ViT-B/32 embedding of the instruction $g$ \cite{radford2021clip}, one token for each of the two clauses of $g$, and a learned embedding of the previously completed subgoal.
+A clause token encodes the words of its clause by position, so the order of the two steps is explicit in the input.
+A linear head outputs a categorical distribution over the finite subgoal vocabulary $\mathcal{Z}$.
+We regularize $\pi_h$ with dropout (0.15), label smoothing (0.05), and Gaussian noise on the normalized state (standard deviation 0.02).
+The low-level policy $\pi_l(a \mid s, z)$ is a state-based diffusion policy \cite{chi2023diffusion} with an MLP backbone of FiLM residual blocks \cite{perez2018film}.
+It is conditioned on the CLIP embedding of $z$ and an indicator code of its verb and objects.
+It predicts chunks of 8 actions with 16 denoising steps ($v$-prediction, cosine schedule).
+The robot executes the first 4 actions of each chunk and then re-plans.
+We keep an exponential moving average of the low-level weights (rate 0.995) for sampling.
+Both levels are trained by behavior cloning on 50 scripted demonstrations per task variant.
+The simulator's task predicates segment each demonstration into subgoals, which gives a high-level dataset $D_h$ of $(s, g, z_{\text{prev}}, z)$ tuples and a low-level dataset $D_l$ of $(s, z, a_{t:t+8})$ tuples.
+
+% Pending: assumes Ryan merges the all-cube input and the gate loss (branch
+% slot-gate-on-policy-fixes). Numbers from paper/pilot_notes.md.
+\paragraph{Object selection in the low-level policy.}
+The low-level network encodes the state through two object slots, a source and a destination.
+A softmax gate on the subgoal embedding selects each slot from the four cubes and a learned goal anchor.
+The network then reads the gripper geometry relative to the two selected slots, together with the positions of all cubes.
+Under plain behavior cloning the gate can settle on slots that leave out the cube the subgoal names.
+In our first runs this happened in 6 of 172 checkpoints, and each of them dropped to near-zero success.
+We add an auxiliary cross-entropy loss (weight 0.1) that points the gate at the objects named in the subgoal text.
+For a pick subgoal both slots target the named cube.
+For a place subgoal we supervise only the destination (the lower cube when stacking, the goal anchor for a bin) and leave the source to the diffusion loss.
+This loss raises behavior-cloning success from 0.34 to 0.50 on semantic-heavy stacking and from 0.23 to 0.35 on execution-heavy stacking.
+
+\paragraph{Uncertainty gate.}
+The high-level score $u_h(s)$ is the entropy of $\pi_h(\cdot \mid s, g)$.
+The low-level score $u_l(s)$ is the Diff-DAgger diffusion-loss score of the sampled chunk \cite{lee2025diffdagger}.
+The gate fires when $u_h > \tau_h$ or $u_l > \tau_l$.
+% TODO: quantiles and pacing follow the budget-aware gate (Ryan) and the gate pilot
+% (pilot_notes.md, results_gate3). Code default today: 0.95 for both, tau_h >= 0.05.
+We set each threshold to the 95th percentile of its score over 20 held-out rollouts of the initial BC policy.
+All conditions for a given checkpoint share these thresholds, so they differ only in what the supervisor returns.
+
+\paragraph{Correction channels and cost.}
+When the gate fires and the round budget allows, the supervisor answers in one of three ways.
+A language correction (\textsc{Lang}) returns the correct subgoal $z^*_t$ at cost $c_z = 1$.
+The robot switches to $z^*_t$ and $(s_t, g, z_{\text{prev}}, z^*_t)$ is added to $D_h$.
+An action takeover (\textsc{Act}) lets a scripted expert drive the robot toward $z^*_t$ for $k \le k_{\max} = 45$ steps.
+It stops early once $z^*_t$ is achieved or the episode ends.
+Every visited $(s_\tau, z^*_t, a^*_\tau)$ is added to $D_l$, and the takeover costs $c_a = 1 + \lambda k$.
+The expert is a closed-loop Cartesian controller that can start from any state, including releasing a wrongly grasped cube and re-grasping a dropped one.
+The total budget $B$ is split evenly over $R$ rounds, and a condition stops querying in a round once that round's share is spent.
+After each round both policies are retrained from scratch on the aggregated $D_h$ and $D_l$.
+The interaction data is small next to the demonstrations, so each minibatch draws a share $\min(0.3,\, n_c / (n_c + c))$ of its examples from it.
+Here $n_c$ is the number of interaction examples in the dataset, and $c$ is 50 for $D_h$ and 300 for $D_l$.
+
+\paragraph{Language-first routing.}
+\textsc{Route} uses the cheap channel as a diagnostic.
+On every gated query it first asks for $z^*_t$ at cost 1 and adds the answer to $D_h$.
+If $z^*_t \neq z_t$, the query exposed a semantic error and the robot switches to $z^*_t$, as in \textsc{Lang}.
+If $z^*_t = z_t$ and $u_l(s_t) \le \tau_l$, the answer confirms the current subgoal and the robot continues.
+If $z^*_t = z_t$ and $u_l(s_t) > \tau_l$, the robot had the right subgoal but is unsure how to execute it.
+It then escalates to an expert takeover for a further $1 + \lambda k$, so the query costs $2 + \lambda k$ in total.
+Escalation happens only when the remaining round budget covers at least $1 + \lambda$.
+\textsc{Route} therefore pays for a takeover only after language has ruled out a semantic error.
+We log every query (scores, which gate fired, the learner's subgoal, the true and the answered subgoal, the routing decision, and its cost) so that the routing decisions can be analyzed per variant.
+
+\paragraph{Failure attribution.}
+Research question 2 asks whether the failure mix explains which channel wins, so the label of each failed evaluation episode matters.
+We label failures in two ways.
+The \emph{root-cause} label walks through the decisions of the episode in order and finds the first error event that lasts at least two consecutive decisions.
+A semantic deviation is a decision with $z_t \neq z^*_t$ while task progress is intact.
+An execution regression is a drop in task progress, measured as the position of $z^*_t$ in the instruction's subgoal plan (for example, a dropped cube or a knocked-over stack).
+The episode takes the label of whichever event comes first.
+A failure with neither event (the robot runs out of time while following the correct subgoal) counts as an execution failure.
+The \emph{language-fixable} label is counterfactual.
+We re-run the same episode seed with $\pi_h$ replaced by the oracle $z^*_t$ at every decision.
+If $\pi_l$ then succeeds, a perfect language channel could have fixed the failure.
+The two labels answer different questions.
+The root cause says where the episode first went wrong, while the counterfactual says which channel could repair it.
+They disagree in a predictable case: after an execution error such as a drop, the learner keeps its stale previous subgoal and the oracle can recover from it.
+We also report the threshold rule used in earlier iterations (an episode is semantic if at least 35\% of its decisions disagree with the oracle) for comparison.
+That rule counts the wrong decisions that follow a drop as semantic. On the execution-heavy variants it labels TODO\% of BC failures semantic even though the instruction order is fixed.
+
+\paragraph{Ablations and controls.}
+\textsc{Act+Label} answers a takeover and also reveals $z^*_t$, which trains both levels.
+It separates the information in an answer from its channel.
+\textsc{Random-Lang} and \textsc{Random-Act} query at random times with the gate's calibrated firing rate, which isolates the value of the gate.
+A noisy language oracle returns a uniformly random wrong subgoal with probability $p \in \{0.1, 0.2, 0.3\}$.
+For \textsc{Route} a wrong answer can trigger a harmful switch or suppress a needed takeover, while the expert in a takeover still executes the true subgoal.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Tasks.}
+We use ManiSkill3 \cite{tao2025maniskill3} with a simulated Panda arm, state observations, and end-effector delta-position control.
+Episodes last at most 220 steps.
+Ordered stacking asks the robot to ``stack $c_1$ on $c_0$, then $c_2$ on $c_1$'' (four subgoals: pick, stack, pick, stack).
+Color sorting asks it to ``put $c_1$ cube in $b_1$ bin, then $c_2$ cube in $b_2$ bin'' (four subgoals: pick, put, pick, put).
+Each family has two variants that shift the failure mix.
+The semantic-heavy variant randomizes the instruction and adds a distractor cube.
+The execution-heavy variant fixes the instruction but uses smaller cubes (2.0\,cm to 1.6\,cm half-size), wider initial poses, and random pushes during execution.
+% TODO: Ryan removed the action noise. Bin tolerance pending: 1.8 cm (his) leaves BC at
+% 0.97 (no headroom); 1.0 cm gives BC 0.71 with the expert at 87% (pilot_notes.md).
+Sorting additionally requires each cube to stop within TODO\,cm of its bin center (3.6\,cm in the semantic variant).
+
+\paragraph{Protocol.}
+Each run trains BC on 50 demonstrations and then performs $R = 5$ rounds of $M = 20$ interactive episodes.
+We evaluate on 50 episodes after intermediate rounds and on 100 episodes after the final round, with fixed evaluation seeds shared by all conditions.
+The main comparison uses $B = 100$ with $\lambda \in \{0, 0.05, 0.1, 0.2\}$.
+With $\lambda = 0$ the channels are matched on query count, and with $\lambda > 0$ on total supervisor cost.
+We use TODO seeds per condition.
+Each seed has its own BC checkpoint and thresholds.
+
+\paragraph{Metrics.}
+We report final success at the fixed budget, success against cumulative supervision cost and the normalized area under that curve, the rates of each failure type, and query precision.
+Query precision is the fraction of queries after which an unassisted rollout from the saved simulator state would have failed.
+We report means and interquartile means \cite{agarwal2021precipice} with 95\% bootstrap confidence intervals.
+We test differences in final success with Welch's $t$-test.
+
+\section{Results}
+\label{sec:results}
+
+% TODO after the final sweep. Planned structure:
+% RQ1 (matched budget): cost curves per variant (curve_*.png), final success table.
+% RQ2 (variant dependence): lambda sweeps (lambda_sweep_*.png) and failure breakdown
+%   with root-cause and language-fixable labels (failure_breakdown_*.png).
+% RQ3 (routing): ROUTE vs best single channel per variant, plus the
+%   switch / confirm / escalate fractions from queries.csv.
+% Robustness: noise sweep (noise_sweep_*.png).
