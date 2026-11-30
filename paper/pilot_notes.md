@@ -600,8 +600,9 @@ the LANG - ACT gap at B=100 from the table above:
 | sort/exec | 0.40 | 0.42 (0.30-0.55) | 0.00 | 0.18 (0.09-0.30) | -0.20 |
 
 - The language-fixable share orders the four variants exactly as the LANG - ACT gap does
-  (4 points, so only a rank agreement, not a test). The root-cause label ties the two exec
-  variants at 0, and the threshold rule ranks stack/semantic above stack/exec by much less.
+  (4 points, so only a rank agreement, not a test). The threshold rule gives the same order, but
+  it calls 42-48% of exec failures semantic although the root cause never is. The root-cause
+  label ties the two exec variants at 0.
 - On stack/exec, oracle subgoals alone would fix 56% of BC failures even though the root cause
   is never semantic. After a drop the learner keeps its stale subgoal, and the oracle points it
   back to the right step. This fits LANG matching ACT there.
