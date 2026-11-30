@@ -503,13 +503,13 @@ Final success, p = 0 / 0.1 / 0.2 / 0.3:
 - Noise removes the language gain on the semantic variants, and more budget makes it worse.
   At B=300 and p=0.3, LANG falls by 0.22 on stack/semantic (paired p<0.001, now 0.14 below BC,
   p=0.011) and by 0.24 on sort/semantic (p=0.005, back to ACT's 0.54). At B=100 the same noise
-  costs at most 0.07 (p≥0.11), because fewer wrong labels enter D_h.
+  costs LANG at most 0.07 (p≥0.14), because fewer wrong labels enter D_h.
 - p=0.1 keeps most of the gain (sort/semantic 0.72 at B=300). LANG stays above ACT up to p=0.2 on
   both semantic variants (B=300: 0.50 vs 0.36 and 0.60 vs 0.54).
 - ROUTE is not more robust than LANG on the semantic variants. It loses about as much (sort/semantic
   B=300: -0.20, p=0.022), since a wrong answer that differs from the learner's subgoal triggers
   the same harmful switch.
-- On stack/exec ROUTE is the most robust channel (0.60-0.62 at every p). A wrong answer there
+- On stack/exec ROUTE does not lose anything (0.59-0.62 at B=100, 0.56-0.60 at B=300). A wrong answer there
   mostly costs an escalation (escalate share 0.45 -> 0.27 at B=100), and the expert still drives
   toward the true subgoal. LANG loses 0.06-0.09 (p≥0.11).
 - sort/exec: noise turns ROUTE's escalations into wrong switches (escalate share 0.90 -> 0.50 at
