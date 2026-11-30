@@ -1,0 +1,24 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,4,18,1.93,0.03777,1,0,pick blue cube,stack green on yellow,stack green on yellow,lang,0,1.0
+1,8,18,0.56701,0.0057,1,0,stack blue on green,stack blue on green,stack blue on green,lang,0,1.0
+1,11,19,0.67341,0.00708,1,0,stack red on green,stack red on green,stack red on green,lang,0,1.0
+1,15,19,1.36862,0.00603,1,0,stack blue on green,stack blue on yellow,stack blue on yellow,lang,0,1.0
+2,3,24,1.33346,0.01171,1,0,stack yellow on green,stack yellow on red,stack yellow on red,lang,0,1.0
+2,7,22,0.49849,0.00519,1,0,stack blue on red,stack blue on red,stack blue on red,lang,0,1.0
+2,11,162,0.33888,0.06558,0,1,stack blue on green,pick green cube,pick green cube,lang,0,1.0
+2,16,21,1.66328,0.00588,1,0,stack yellow on green,stack yellow on green,stack yellow on green,lang,0,1.0
+2,19,143,0.3007,0.06313,0,1,stack yellow on blue,pick blue cube,pick blue cube,lang,0,1.0
+3,3,121,0.67923,0.017,1,0,pick green cube,pick green cube,pick green cube,lang,0,1.0
+3,7,23,0.60488,0.00675,1,0,stack yellow on red,stack yellow on red,stack yellow on red,lang,0,1.0
+3,11,41,0.5315,0.01505,1,0,stack red on blue,stack red on blue,stack red on blue,lang,0,1.0
+3,16,138,0.62269,0.02426,1,0,stack red on blue,pick blue cube,pick blue cube,lang,0,1.0
+3,19,52,0.5406,0.03201,1,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,3,75,0.55729,0.00765,1,0,stack yellow on blue,stack yellow on blue,stack yellow on blue,lang,0,1.0
+4,7,106,0.55562,0.03511,1,0,stack blue on green,pick green cube,pick green cube,lang,0,1.0
+4,11,89,0.4835,0.00549,1,0,stack yellow on red,stack yellow on red,stack yellow on red,lang,0,1.0
+4,15,21,0.92038,0.00827,1,0,stack red on blue,stack red on blue,stack red on blue,lang,0,1.0
+4,19,20,0.89259,0.00559,1,0,stack yellow on red,stack yellow on red,stack yellow on red,lang,0,1.0
+5,3,20,0.50034,0.00627,1,0,stack green on red,stack green on red,stack green on red,lang,0,1.0
+5,7,23,0.57302,0.0061,1,0,stack yellow on green,stack yellow on green,stack yellow on green,lang,0,1.0
+5,11,100,0.27542,0.05503,0,1,stack red on yellow,stack red on yellow,stack red on yellow,lang,0,1.0
+5,16,56,0.56333,0.01558,1,0,pick blue cube,pick green cube,pick green cube,lang,0,1.0

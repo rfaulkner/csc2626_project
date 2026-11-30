@@ -1,0 +1,25 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,4,115,0.49779,0.05914,0,1,stack yellow on red,pick red cube,pick red cube,switch,0,1.0
+1,8,50,1.59439,0.01744,1,0,stack red on blue,pick red cube,pick red cube,switch,0,1.0
+1,11,16,1.59211,0.01161,1,0,stack red on yellow,stack red on green,stack red on green,switch,0,1.0
+1,16,129,1.37626,0.02437,1,0,pick yellow cube,pick yellow cube,pick yellow cube,confirm,0,1.0
+1,19,138,0.35728,0.07716,0,1,stack green on red,pick red cube,pick red cube,switch,0,1.0
+2,3,80,1.40252,0.01178,1,0,stack green on blue,stack green on blue,stack green on blue,confirm,0,1.0
+2,7,110,0.30211,0.06764,0,1,stack red on yellow,pick yellow cube,pick yellow cube,switch,0,1.0
+2,11,18,1.11867,0.00729,1,0,stack blue on yellow,stack blue on yellow,stack blue on yellow,confirm,0,1.0
+2,15,129,0.70391,0.0606,0,1,stack blue on red,pick red cube,pick red cube,switch,0,1.0
+2,19,112,1.0974,0.00915,1,0,stack blue on yellow,pick yellow cube,pick yellow cube,switch,0,1.0
+3,3,135,0.71231,0.05859,0,1,stack yellow on blue,pick blue cube,pick blue cube,switch,0,1.0
+3,7,18,1.51115,0.00752,1,0,stack green on yellow,stack green on yellow,stack green on yellow,confirm,0,1.0
+3,11,115,1.26549,0.0457,1,0,stack blue on yellow,pick yellow cube,pick yellow cube,switch,0,1.0
+3,15,23,1.37102,0.00632,1,0,stack green on red,stack green on red,stack green on red,confirm,0,1.0
+3,19,20,1.31263,0.00639,1,0,pick red cube,stack red on yellow,stack red on yellow,switch,0,1.0
+4,3,21,1.09444,0.0045,1,0,pick red cube,stack red on green,stack red on green,switch,0,1.0
+4,7,22,2.01607,0.0069,1,0,stack yellow on blue,stack yellow on green,stack yellow on green,switch,0,1.0
+4,11,122,1.22266,0.05126,1,0,stack red on blue,pick blue cube,pick blue cube,switch,0,1.0
+4,15,125,1.22474,0.03119,1,0,pick yellow cube,pick yellow cube,pick yellow cube,confirm,0,1.0
+4,19,88,1.30051,0.00935,1,0,stack green on yellow,stack green on blue,stack green on blue,switch,0,1.0
+5,3,80,0.40612,0.0756,0,1,pick green cube,pick blue cube,pick blue cube,switch,0,1.0
+5,7,138,1.158,0.0427,1,0,pick blue cube,pick blue cube,pick blue cube,confirm,0,1.0
+5,11,111,0.43253,0.09331,0,1,stack red on blue,pick blue cube,pick blue cube,switch,0,1.0
+5,16,21,1.18867,0.00689,1,0,stack yellow on blue,stack yellow on red,stack yellow on red,switch,0,1.0

@@ -1,8 +1,8 @@
 {
-  "tau_h": 0.3089218229055405,
-  "tau_l": 0.0433953560888767,
-  "quantile_h": 0.95,
+  "tau_h": 0.4,
+  "tau_l": 0.03820711206644773,
+  "quantile_h": 0.75,
   "quantile_l": 0.95,
-  "fire_rate": 0.0744,
-  "min_tau_h": 0.05
+  "fire_rate": 0.0509,
+  "min_tau_h": 0.4
 }

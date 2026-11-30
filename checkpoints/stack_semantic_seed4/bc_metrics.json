@@ -1,11 +1,11 @@
 {
   "loss_h": 0.32174280285835266,
-  "loss_l": 0.024472104385495186,
-  "subgoal_success": 0.8625,
-  "success": 0.2,
-  "semantic_fail_rate": 0.6,
-  "exec_fail_rate": 0.2,
-  "tau_h": 1.249831944704056,
-  "tau_l": 0.04577099774032832,
-  "fire_rate": 0.0933
+  "loss_l": 0.02380128763616085,
+  "subgoal_success": 0.925,
+  "success": 0.4,
+  "semantic_fail_rate": 0.48,
+  "exec_fail_rate": 0.12,
+  "tau_h": 0.47427500784397125,
+  "tau_l": 0.05484254900366068,
+  "fire_rate": 0.2772
 }

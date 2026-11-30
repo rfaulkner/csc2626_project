@@ -1,0 +1,36 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,1,0,0.30113,0.11123,0,1,pick red cube,pick red cube,,takeover,26,3.6
+1,7,140,0.31688,0.08034,0,1,stack blue on red,pick red cube,,takeover,14,2.4
+1,9,60,0.30872,0.08495,0,1,stack red on green,pick red cube,,takeover,17,2.7
+1,11,46,0.29037,0.07174,0,1,stack red on green,stack red on green,,takeover,5,1.5
+1,13,168,0.31759,0.07593,0,1,stack blue on red,pick red cube,,takeover,12,2.2
+1,14,144,0.31036,0.07138,0,1,stack blue on red,pick red cube,,takeover,16,2.6
+1,17,129,0.30079,0.08127,0,1,stack blue on red,pick red cube,,takeover,19,2.9
+1,19,169,0.31218,0.08831,0,1,stack blue on red,pick red cube,,takeover,11,2.1
+2,4,110,0.32578,0.09745,0,1,stack blue on red,pick red cube,,takeover,21,3.1
+2,4,159,0.30435,0.12075,0,1,stack red on green,pick red cube,,takeover,21,3.1
+2,7,138,0.29572,0.07991,0,1,stack blue on red,pick red cube,,takeover,42,5.2
+2,12,149,0.30021,0.07182,0,1,stack blue on red,pick red cube,,takeover,16,2.6
+2,16,130,0.31354,0.07068,0,1,stack blue on red,pick red cube,,takeover,22,3.2
+2,18,4,0.2968,0.07439,0,1,pick red cube,pick red cube,,takeover,13,2.3
+3,1,58,0.30583,0.08478,0,1,stack red on green,pick red cube,,takeover,18,2.8
+3,4,127,0.2982,0.0799,0,1,stack blue on red,pick red cube,,takeover,16,2.6
+3,6,20,0.28534,0.11865,0,1,pick red cube,pick red cube,,takeover,2,1.2
+3,7,68,0.28698,0.07649,0,1,pick blue cube,pick blue cube,,takeover,15,2.5
+3,11,114,0.31467,0.07169,0,1,stack blue on red,pick red cube,,takeover,16,2.6
+3,14,119,0.30514,0.07196,0,1,stack blue on red,pick red cube,,takeover,23,3.3
+3,17,129,0.30483,0.0861,0,1,stack blue on red,pick red cube,,takeover,15,2.5
+3,18,133,0.32069,0.07315,0,1,stack blue on red,pick red cube,,takeover,15,2.5
+4,3,0,0.29749,0.12337,0,1,pick red cube,pick red cube,,takeover,30,4.0
+4,7,130,0.32395,0.07986,0,1,stack blue on red,pick red cube,,takeover,17,2.7
+4,8,117,0.32069,0.12207,0,1,stack blue on red,pick red cube,,takeover,15,2.5
+4,10,8,0.29002,0.08359,0,1,pick red cube,pick red cube,,takeover,23,3.3
+4,13,148,0.30877,0.08739,0,1,stack blue on red,pick blue cube,,takeover,21,3.1
+4,16,113,0.3345,0.13563,0,1,stack blue on red,pick red cube,,takeover,18,2.8
+4,19,63,0.29412,0.11165,0,1,stack red on green,pick red cube,,takeover,6,1.6
+5,1,55,0.31815,0.09213,0,1,stack red on green,pick red cube,,takeover,18,2.8
+5,4,122,0.33574,0.09601,0,1,stack blue on red,pick red cube,,takeover,19,2.9
+5,10,0,0.29829,0.07294,0,1,pick red cube,pick red cube,,takeover,21,3.1
+5,14,73,0.29882,0.0976,0,1,stack red on green,pick red cube,,takeover,20,3.0
+5,15,129,0.29928,0.14896,0,1,stack blue on red,pick red cube,,takeover,21,3.1
+5,16,0,0.2933,0.09154,0,1,pick red cube,pick red cube,,takeover,25,3.5

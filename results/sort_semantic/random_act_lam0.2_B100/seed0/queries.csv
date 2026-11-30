@@ -1,0 +1,22 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,1,12,0.38507,0.01192,0,0,pick red cube,pick red cube,,takeover,20,5.0
+1,6,8,0.28352,0.01955,0,0,pick red cube,pick red cube,,takeover,13,3.6
+1,10,0,0.22273,0.0038,0,0,pick yellow cube,pick yellow cube,,takeover,25,6.0
+1,16,28,1.19509,0.00822,1,0,put green in blue bin,put green in blue bin,,takeover,21,5.2
+2,1,8,0.25196,0.01064,0,0,pick red cube,pick red cube,,takeover,13,3.6
+2,5,37,0.46372,0.0111,0,0,put red in green bin,put red in green bin,,takeover,19,4.8
+2,10,0,0.32653,0.01586,0,0,pick green cube,pick green cube,,takeover,22,5.4
+2,15,0,0.27323,0.02034,0,0,pick yellow cube,pick yellow cube,,takeover,22,5.4
+3,1,8,0.2368,0.02768,0,0,pick green cube,pick green cube,,takeover,15,4.0
+3,5,8,0.2511,0.01382,0,0,pick yellow cube,pick yellow cube,,takeover,15,4.0
+3,9,24,0.50179,0.03019,0,0,pick red cube,pick red cube,,takeover,22,5.4
+3,15,4,0.24175,0.01268,0,0,pick red cube,pick red cube,,takeover,18,4.6
+3,19,20,0.26149,0.00706,0,0,pick yellow cube,pick yellow cube,,takeover,3,1.6
+4,1,0,0.24731,0.02218,0,0,pick green cube,pick green cube,,takeover,15,4.0
+4,5,19,0.26565,0.01433,0,0,put blue in red bin,put blue in red bin,,takeover,29,6.8
+4,12,38,0.29927,0.01068,0,0,put blue in green bin,put blue in green bin,,takeover,20,5.0
+4,17,4,0.30347,0.0222,0,0,pick green cube,pick green cube,,takeover,16,4.2
+5,1,0,0.30441,0.02255,0,0,pick yellow cube,pick yellow cube,,takeover,16,4.2
+5,5,28,0.34317,0.0066,0,0,put red in green bin,put red in red bin,,takeover,29,6.8
+5,12,12,0.37134,0.01431,0,0,pick green cube,pick green cube,,takeover,9,2.8
+5,15,4,0.25642,0.00662,0,0,pick yellow cube,pick yellow cube,,takeover,26,6.2

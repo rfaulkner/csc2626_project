@@ -1,0 +1,25 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,3,138,0.29383,0.07306,0,1,stack yellow on green,pick green cube,,takeover,15,1.0
+1,8,18,0.95577,0.00766,1,0,stack yellow on green,stack yellow on red,,takeover,29,1.0
+1,11,34,0.66674,0.00824,1,0,stack blue on green,stack blue on green,,takeover,22,1.0
+1,16,162,0.28694,0.08228,0,1,stack red on yellow,pick yellow cube,,takeover,18,1.0
+1,19,49,0.90118,0.01455,1,0,pick yellow cube,pick yellow cube,,takeover,33,1.0
+2,3,131,0.41416,0.06298,0,1,stack red on green,pick green cube,,takeover,5,1.0
+2,7,12,0.29616,0.05946,0,1,pick yellow cube,pick yellow cube,,takeover,22,1.0
+2,11,20,1.37273,0.00972,1,0,stack red on yellow,stack red on green,,takeover,32,1.0
+2,15,58,0.75835,0.01881,1,0,pick green cube,pick green cube,,takeover,29,1.0
+2,19,22,0.95393,0.00995,1,0,stack yellow on green,stack yellow on green,,takeover,37,1.0
+3,6,51,0.64905,0.01868,1,0,pick yellow cube,pick yellow cube,,takeover,34,1.0
+3,7,22,1.77225,0.00873,1,0,stack yellow on green,stack yellow on green,,takeover,36,1.0
+3,13,48,2.10027,0.02099,1,0,pick blue cube,pick yellow cube,,takeover,23,1.0
+3,17,82,0.74229,0.01116,1,0,stack yellow on blue,pick blue cube,,takeover,45,1.0
+4,3,21,0.7583,0.00543,1,0,stack blue on red,stack blue on red,,takeover,33,1.0
+4,7,26,0.72163,0.01332,1,0,stack red on green,stack red on green,,takeover,28,1.0
+4,11,19,1.41978,0.01182,1,0,stack yellow on red,stack yellow on red,,takeover,29,1.0
+4,15,27,1.07688,0.01328,1,0,stack yellow on red,stack yellow on red,,takeover,21,1.0
+4,19,29,0.69033,0.00642,1,0,stack yellow on green,stack yellow on green,,takeover,27,1.0
+5,3,98,0.47246,0.06777,0,1,stack yellow on blue,pick yellow cube,,takeover,22,1.0
+5,8,85,1.27833,0.01099,1,0,stack green on blue,stack green on blue,,takeover,45,1.0
+5,11,41,0.77666,0.01637,1,0,stack blue on red,stack blue on red,,takeover,9,1.0
+5,15,0,0.22868,0.07454,0,1,pick blue cube,pick blue cube,,takeover,23,1.0
+5,19,134,0.43349,0.06316,0,1,stack yellow on blue,pick blue cube,,takeover,20,1.0

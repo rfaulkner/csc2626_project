@@ -1,0 +1,26 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,3,8,0.29626,0.01979,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+1,7,16,0.28852,0.00547,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+1,11,109,0.29834,0.00465,0,0,stack blue on red,stack blue on red,stack blue on red,lang,0,1.0
+1,15,140,0.28705,0.01417,0,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+1,19,43,0.28315,0.00383,0,0,stack red on green,stack red on green,stack red on green,lang,0,1.0
+2,3,12,0.28441,0.02044,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,7,58,0.29978,0.01372,0,0,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+2,11,4,0.2945,0.05042,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,15,8,0.29989,0.02256,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,19,16,0.30636,0.00506,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+3,3,0,0.28856,0.04798,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+3,7,63,0.30679,0.00851,0,0,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+3,11,4,0.29666,0.02901,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+3,15,39,0.28882,0.00623,0,0,stack red on green,stack red on green,stack red on green,lang,0,1.0
+3,19,100,0.29274,0.00971,0,0,stack blue on red,stack blue on red,stack blue on red,lang,0,1.0
+4,3,64,0.30079,0.00459,0,0,stack red on green,stack red on green,stack red on green,lang,0,1.0
+4,7,57,0.28668,0.0084,0,0,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+4,11,4,0.29756,0.01973,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,15,8,0.29608,0.01056,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,19,4,0.28547,0.01943,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,3,0,0.29897,0.02477,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,7,58,0.28774,0.01046,0,0,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+5,11,0,0.30235,0.02091,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,15,25,0.28215,0.00965,0,0,stack red on green,stack red on green,stack red on green,lang,0,1.0
+5,19,58,0.29446,0.02239,0,0,stack red on green,stack red on green,stack red on green,lang,0,1.0

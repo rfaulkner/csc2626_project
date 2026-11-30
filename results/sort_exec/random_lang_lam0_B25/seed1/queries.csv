@@ -1,0 +1,26 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,3,28,0.29473,0.01966,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+1,7,0,0.29118,0.01012,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+1,11,8,0.29061,0.03988,0,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+1,15,4,0.28444,0.01475,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+1,19,0,0.29385,0.01601,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,3,0,0.29154,0.06471,0,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,7,0,0.29117,0.00692,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,11,0,0.28215,0.01007,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,15,4,0.29772,0.01049,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,19,30,0.28154,0.0136,0,0,put red in red bin,put red in red bin,put red in red bin,lang,0,1.0
+3,3,28,0.28891,0.01293,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+3,7,28,0.30602,0.01202,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+3,11,8,0.29678,0.02618,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+3,15,8,0.30327,0.07741,0,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+3,19,12,0.2939,0.02469,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,3,8,0.29275,0.02061,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,7,16,0.29675,0.02298,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,11,8,0.28686,0.01126,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,15,12,0.29329,0.00555,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,19,0,0.30327,0.00882,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,3,4,0.29537,0.00987,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,7,20,0.29695,0.02386,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,11,12,0.29686,0.0086,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,15,27,0.27717,0.01098,0,0,put red in red bin,put red in red bin,put red in red bin,lang,0,1.0
+5,19,0,0.29863,0.01234,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0

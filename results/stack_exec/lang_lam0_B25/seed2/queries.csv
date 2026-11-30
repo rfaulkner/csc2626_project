@@ -1,0 +1,25 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,4,129,0.29158,0.09133,0,1,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+1,7,127,0.29517,0.07818,0,1,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+1,13,146,0.29239,0.0785,0,1,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+1,16,139,0.29539,0.07848,0,1,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+1,19,122,0.30561,0.07722,0,1,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+2,3,133,0.6503,0.00878,1,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,7,124,0.44585,0.05778,1,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,11,59,0.34173,0.08552,0,1,stack red on green,pick red cube,pick red cube,lang,0,1.0
+2,15,138,0.78337,0.05074,1,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,19,118,0.92677,0.05789,1,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+3,5,117,0.85817,0.09209,1,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+3,8,131,0.91247,0.07298,1,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+3,13,118,0.46069,0.04115,1,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+3,16,73,0.91216,0.05009,1,0,stack red on green,pick red cube,pick red cube,lang,0,1.0
+4,4,103,0.31387,0.09545,0,1,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+4,7,153,0.69831,0.01941,1,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,11,36,0.28884,0.08296,0,1,stack red on green,stack red on green,stack red on green,lang,0,1.0
+4,15,60,0.74888,0.03757,1,0,stack red on green,pick red cube,pick red cube,lang,0,1.0
+4,19,133,0.44131,0.00547,1,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,3,122,0.45978,0.04244,1,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+5,8,113,0.94989,0.02128,1,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+5,11,126,1.10277,0.04969,1,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+5,15,114,0.31744,0.10816,0,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,19,124,0.56544,0.02391,1,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0

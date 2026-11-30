@@ -1,0 +1,30 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,2,49,0.4065,0.05659,0,1,pick blue cube,pick blue cube,,takeover,32,4.2
+1,6,21,1.54412,0.0052,1,0,stack green on red,stack green on yellow,,takeover,31,4.1
+1,10,25,1.02863,0.00782,1,0,stack green on red,stack green on red,,takeover,29,3.9
+1,13,18,0.46834,0.26109,0,1,stack red on yellow,stack red on yellow,,takeover,24,3.4
+1,18,22,0.77848,0.01319,1,0,stack green on red,stack green on yellow,,takeover,28,3.8
+2,1,22,0.78315,0.00532,1,0,stack green on red,stack green on red,,takeover,28,3.8
+2,5,18,1.39843,0.00604,1,0,stack blue on red,stack blue on red,,takeover,31,4.1
+2,9,19,1.78536,0.0064,1,0,stack yellow on red,stack yellow on green,,takeover,28,3.8
+2,13,151,0.45516,0.0959,0,1,stack red on blue,pick blue cube,,takeover,7,1.7
+2,14,20,1.6627,0.00723,1,0,stack red on blue,stack red on green,,takeover,31,4.1
+2,18,50,0.96942,0.02146,1,0,pick yellow cube,pick yellow cube,,takeover,15,2.5
+3,1,0,0.25868,0.05896,0,1,pick blue cube,pick blue cube,,takeover,20,3.0
+3,4,137,0.35953,0.05849,0,1,stack yellow on blue,pick blue cube,,takeover,10,2.0
+3,6,89,1.6124,0.00678,1,0,stack yellow on green,stack yellow on green,,takeover,45,5.5
+3,11,127,0.30354,0.06607,0,1,stack yellow on blue,pick blue cube,,takeover,10,2.0
+3,14,87,0.45715,0.06573,0,1,stack blue on green,pick blue cube,,takeover,23,3.3
+3,19,159,0.38223,0.06579,0,1,stack red on blue,pick blue cube,,takeover,21,3.1
+4,1,16,1.26398,0.01365,1,0,stack yellow on green,stack yellow on red,,takeover,27,3.7
+4,5,20,1.45182,0.00722,1,0,stack blue on green,stack blue on red,,takeover,28,3.8
+4,8,178,0.3696,0.06447,0,1,pick green cube,pick green cube,,takeover,2,1.2
+4,10,14,1.14873,0.00659,1,0,stack blue on green,stack blue on red,,takeover,29,3.9
+4,13,121,0.33179,0.06629,0,1,stack green on red,pick red cube,,takeover,45,5.5
+4,19,33,0.27402,0.05791,0,1,stack red on yellow,stack red on yellow,,takeover,9,1.9
+5,1,16,1.71558,0.00737,1,0,stack red on blue,stack red on green,,takeover,30,4.0
+5,5,93,0.76326,0.00839,1,0,stack red on yellow,pick yellow cube,,takeover,37,4.7
+5,11,12,0.30809,0.05784,0,1,pick yellow cube,pick yellow cube,,takeover,9,1.9
+5,11,21,1.66703,0.01199,1,0,stack yellow on red,stack yellow on green,,takeover,34,4.4
+5,18,37,0.84924,0.00755,1,0,stack green on blue,stack green on blue,,takeover,7,1.7
+5,18,73,1.4412,0.00971,1,0,stack yellow on blue,stack yellow on green,,takeover,23,3.3

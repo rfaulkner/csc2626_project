@@ -1,0 +1,75 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,0,8,0.24131,0.04318,0,1,pick blue cube,pick blue cube,pick blue cube,escalate,12,2.0
+1,2,88,0.30091,0.07872,0,1,pick blue cube,pick blue cube,pick blue cube,escalate,1,2.0
+1,4,4,0.25552,0.0445,0,1,pick yellow cube,pick yellow cube,pick yellow cube,escalate,17,2.0
+1,6,56,0.34412,0.04728,0,1,pick green cube,pick green cube,pick green cube,escalate,34,2.0
+1,8,91,1.04392,0.00579,1,0,put blue in red bin,put blue in red bin,put blue in red bin,confirm,0,1.0
+1,9,60,1.16566,0.02818,1,0,pick green cube,pick red cube,pick red cube,switch,0,1.0
+1,10,18,1.02518,0.00617,1,0,put yellow in red bin,put yellow in green bin,put yellow in green bin,switch,0,1.0
+1,11,20,1.75293,0.00649,1,0,put green in red bin,put green in green bin,put green in green bin,switch,0,1.0
+1,13,62,1.83556,0.04448,1,1,pick red cube,pick red cube,pick red cube,escalate,33,2.0
+1,14,70,0.31704,0.04146,0,1,pick red cube,pick yellow cube,pick yellow cube,switch,0,1.0
+1,15,16,1.78637,0.00771,1,0,put yellow in green bin,put yellow in blue bin,put yellow in blue bin,switch,0,1.0
+1,16,21,1.06486,0.00909,1,0,put yellow in red bin,put yellow in green bin,put yellow in green bin,switch,0,1.0
+1,17,82,1.57203,0.00625,1,0,put green in red bin,pick red cube,pick red cube,switch,0,1.0
+1,18,23,1.07024,0.01068,1,0,put yellow in blue bin,put yellow in green bin,put yellow in green bin,switch,0,1.0
+1,19,61,1.79326,0.01273,1,0,pick red cube,pick red cube,pick red cube,confirm,0,1.0
+2,0,12,0.34353,0.06461,0,1,pick yellow cube,pick yellow cube,pick yellow cube,escalate,1,2.0
+2,2,16,1.56124,0.01169,1,0,put yellow in blue bin,put yellow in red bin,put yellow in red bin,switch,0,1.0
+2,3,20,2.05811,0.00449,1,0,put red in red bin,put red in red bin,put red in red bin,confirm,0,1.0
+2,4,14,1.2232,0.00632,1,0,put yellow in green bin,put yellow in red bin,put yellow in red bin,switch,0,1.0
+2,5,85,1.727,0.00793,1,0,put blue in red bin,put blue in red bin,put blue in red bin,confirm,0,1.0
+2,6,22,1.02207,0.01028,1,0,put red in red bin,put red in red bin,put red in red bin,confirm,0,1.0
+2,7,20,0.26429,0.0423,0,1,pick red cube,pick red cube,pick red cube,escalate,1,2.0
+2,9,8,0.33885,0.05217,0,1,pick red cube,pick red cube,pick red cube,escalate,16,2.0
+2,11,20,0.25388,0.06761,0,1,pick red cube,pick red cube,pick red cube,escalate,1,2.0
+2,13,12,1.17559,0.00462,1,0,put yellow in green bin,put yellow in red bin,put yellow in red bin,switch,0,1.0
+2,14,21,1.05137,0.00779,1,0,put red in green bin,put red in green bin,put red in green bin,confirm,0,1.0
+2,15,18,1.34794,0.00808,1,0,put green in blue bin,put green in red bin,put green in red bin,switch,0,1.0
+2,16,93,1.09238,0.00609,1,0,put yellow in green bin,put yellow in green bin,put yellow in green bin,confirm,0,1.0
+2,17,20,1.14419,0.007,1,0,put yellow in green bin,put yellow in red bin,put yellow in red bin,switch,0,1.0
+2,18,8,0.32561,0.04319,0,1,pick yellow cube,pick yellow cube,pick yellow cube,escalate,13,2.0
+3,1,24,1.14725,0.0047,1,0,put green in blue bin,put green in red bin,put green in red bin,switch,0,1.0
+3,1,103,1.49381,0.00662,1,0,put blue in blue bin,put blue in blue bin,put blue in blue bin,confirm,0,1.0
+3,2,4,0.20317,0.04484,0,1,pick yellow cube,pick yellow cube,pick yellow cube,escalate,16,2.0
+3,4,64,0.52263,0.03894,0,1,pick blue cube,pick blue cube,pick blue cube,escalate,15,2.0
+3,6,18,1.40785,0.00539,1,0,put blue in red bin,put blue in green bin,put blue in green bin,switch,0,1.0
+3,7,22,1.80624,0.00589,1,0,put red in blue bin,put red in blue bin,put red in blue bin,confirm,0,1.0
+3,8,20,1.13508,0.00758,1,0,put yellow in green bin,put yellow in green bin,put yellow in green bin,confirm,0,1.0
+3,9,27,0.99857,0.00688,1,0,put yellow in red bin,put yellow in blue bin,put yellow in blue bin,switch,0,1.0
+3,10,23,1.62493,0.00822,1,0,put red in red bin,put red in red bin,put red in red bin,confirm,0,1.0
+3,11,21,1.54491,0.00855,1,0,put blue in red bin,put blue in red bin,put blue in red bin,confirm,0,1.0
+3,12,118,0.98776,0.01579,1,0,put yellow in red bin,pick blue cube,pick blue cube,switch,0,1.0
+3,13,75,0.23473,0.03874,0,1,pick blue cube,pick blue cube,pick blue cube,escalate,15,2.0
+3,15,21,1.05892,0.00695,1,0,put green in green bin,put green in green bin,put green in green bin,confirm,0,1.0
+3,16,62,1.05836,0.01869,1,0,pick red cube,pick blue cube,pick blue cube,switch,0,1.0
+3,17,22,1.55997,0.00542,1,0,put red in green bin,put red in blue bin,put red in blue bin,switch,0,1.0
+3,18,23,1.16482,0.00699,1,0,put red in red bin,put red in blue bin,put red in blue bin,switch,0,1.0
+3,19,4,0.24569,0.04964,0,1,pick green cube,pick green cube,pick green cube,confirm,0,1.0
+4,0,33,0.99488,0.00414,1,0,put red in red bin,put red in red bin,put red in red bin,confirm,0,1.0
+4,1,4,0.29897,0.0543,0,1,pick green cube,pick green cube,pick green cube,escalate,45,2.0
+4,3,0,0.22699,0.04035,0,1,pick red cube,pick red cube,pick red cube,escalate,16,2.0
+4,5,50,2.16251,0.01371,1,0,pick yellow cube,pick red cube,pick red cube,switch,0,1.0
+4,6,16,1.51988,0.01817,1,0,put yellow in blue bin,pick yellow cube,pick yellow cube,switch,0,1.0
+4,7,20,0.26597,0.04234,0,1,pick red cube,pick red cube,pick red cube,escalate,1,2.0
+4,10,4,0.21545,0.04753,0,1,pick yellow cube,pick yellow cube,pick yellow cube,escalate,18,2.0
+4,11,88,0.99378,0.00604,1,0,put red in red bin,put red in blue bin,put red in blue bin,switch,0,1.0
+4,12,72,0.28818,0.04404,0,1,pick yellow cube,pick yellow cube,pick yellow cube,escalate,18,2.0
+4,14,0,0.40108,0.07379,0,1,pick blue cube,pick blue cube,pick blue cube,escalate,45,2.0
+4,16,128,0.98826,0.02266,1,0,put red in blue bin,pick yellow cube,pick yellow cube,switch,0,1.0
+4,17,125,1.44254,0.00555,1,0,pick yellow cube,pick yellow cube,pick yellow cube,confirm,0,1.0
+4,18,21,0.96891,0.00905,1,0,put red in blue bin,put red in blue bin,put red in blue bin,confirm,0,1.0
+4,19,24,1.10046,0.00497,1,0,put red in blue bin,put red in blue bin,put red in blue bin,confirm,0,1.0
+5,0,66,0.29425,0.03972,0,1,pick red cube,pick red cube,pick red cube,escalate,18,2.0
+5,2,22,1.15064,0.12259,1,1,pick red cube,put green in blue bin,put green in blue bin,switch,0,1.0
+5,3,4,0.17874,0.03845,0,1,pick red cube,pick red cube,pick red cube,escalate,15,2.0
+5,5,51,1.12056,0.00917,1,0,put green in green bin,pick green cube,pick green cube,switch,0,1.0
+5,6,57,1.33512,0.01999,1,0,pick blue cube,pick blue cube,pick blue cube,confirm,0,1.0
+5,7,4,0.44938,0.04707,0,1,pick green cube,pick green cube,pick green cube,escalate,16,2.0
+5,9,24,1.54328,0.01028,1,0,put green in blue bin,put green in blue bin,put green in blue bin,confirm,0,1.0
+5,10,0,0.56957,0.10261,0,1,pick blue cube,pick blue cube,pick blue cube,escalate,22,2.0
+5,12,82,0.33487,0.04605,0,1,pick green cube,pick green cube,pick green cube,escalate,16,2.0
+5,14,19,1.2085,0.01217,1,0,put green in red bin,put green in red bin,put green in red bin,confirm,0,1.0
+5,15,70,0.45452,0.06132,0,1,pick red cube,pick red cube,pick red cube,escalate,15,2.0
+5,17,12,0.21909,0.16066,0,1,pick yellow cube,pick yellow cube,pick yellow cube,escalate,21,2.0
+5,19,22,1.52031,0.00939,1,0,put blue in green bin,put blue in green bin,put blue in green bin,confirm,0,1.0

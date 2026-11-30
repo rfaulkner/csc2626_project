@@ -1,0 +1,25 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,4,18,1.93,0.03777,1,0,pick blue cube,stack green on yellow,,takeover,29,1.0
+1,8,18,0.48235,0.00569,1,0,stack blue on green,stack blue on green,,takeover,30,1.0
+1,11,19,0.81296,0.00566,1,0,stack red on green,stack red on green,,takeover,33,1.0
+1,15,19,1.28389,0.00843,1,0,stack blue on green,stack blue on yellow,,takeover,28,1.0
+2,3,26,1.32058,0.0074,1,0,stack yellow on green,stack yellow on red,,takeover,36,1.0
+2,7,21,0.5256,0.0055,1,0,stack blue on red,stack blue on red,,takeover,35,1.0
+2,15,114,0.22607,0.06069,0,1,stack red on blue,pick blue cube,,takeover,8,1.0
+2,16,20,1.79594,0.00648,1,0,stack yellow on green,stack yellow on green,,takeover,29,1.0
+2,19,86,0.47494,0.01032,1,0,stack yellow on blue,stack yellow on blue,,takeover,29,1.0
+3,4,75,0.49481,0.0158,1,0,pick green cube,pick green cube,,takeover,1,1.0
+3,7,164,0.3149,0.06009,0,1,stack blue on yellow,pick yellow cube,,takeover,8,1.0
+3,12,73,0.60497,0.00782,1,0,stack green on yellow,stack green on yellow,,takeover,38,1.0
+3,15,45,0.63517,0.0211,1,0,pick yellow cube,pick yellow cube,,takeover,33,1.0
+3,19,61,0.47884,0.01146,1,0,pick red cube,pick red cube,,takeover,21,1.0
+4,4,85,0.5652,0.00967,1,0,stack green on blue,stack green on blue,,takeover,45,1.0
+4,8,73,0.53028,0.00732,1,0,stack red on blue,stack red on blue,,takeover,37,1.0
+4,11,19,0.60142,0.00953,1,0,stack red on blue,stack red on blue,,takeover,31,1.0
+4,15,22,1.72725,0.00699,1,0,stack red on blue,stack red on blue,,takeover,36,1.0
+4,19,55,0.67605,0.03097,1,0,pick blue cube,pick green cube,,takeover,23,1.0
+5,3,20,0.79804,0.00699,1,0,stack green on red,stack green on red,,takeover,28,1.0
+5,7,23,0.72069,0.0076,1,0,stack yellow on green,stack yellow on green,,takeover,29,1.0
+5,11,108,0.28291,0.05695,0,1,stack red on yellow,stack red on yellow,,takeover,14,1.0
+5,16,23,1.23104,0.00982,1,0,stack yellow on red,stack yellow on red,,takeover,32,1.0
+5,19,20,0.62454,0.00783,1,0,stack green on blue,stack green on blue,,takeover,35,1.0

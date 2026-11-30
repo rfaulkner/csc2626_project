@@ -1,0 +1,25 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,1,4,0.29621,0.06251,0,1,pick red cube,pick red cube,pick red cube,escalate,18,5.6
+1,6,111,0.29061,0.06085,0,1,stack blue on red,pick red cube,pick red cube,switch,0,1.0
+1,7,145,0.29335,0.07235,0,1,stack blue on red,pick red cube,pick red cube,switch,0,1.0
+1,8,33,0.28583,0.07172,0,1,stack red on green,stack red on green,stack red on green,escalate,17,5.4
+1,13,132,0.29727,0.05894,0,1,stack blue on red,pick blue cube,pick blue cube,switch,0,1.0
+1,14,114,0.29273,0.05874,0,1,stack blue on red,pick red cube,pick red cube,switch,0,1.0
+1,15,147,0.29273,0.05955,0,1,stack blue on red,pick red cube,pick red cube,switch,0,1.0
+1,16,0,0.28958,0.12718,0,1,pick red cube,stack red on green,stack red on green,switch,0,1.0
+1,18,8,0.27221,0.05901,0,1,pick red cube,pick red cube,pick red cube,escalate,5,3.0
+2,0,0,0.29354,0.06345,0,1,pick red cube,pick red cube,pick red cube,escalate,30,8.0
+2,8,0,0.28523,0.09632,0,1,pick red cube,pick red cube,pick red cube,escalate,30,8.0
+2,16,0,0.29998,0.06202,0,1,pick red cube,pick red cube,pick red cube,escalate,10,4.0
+3,0,0,0.45786,0.09089,1,1,pick red cube,pick red cube,pick red cube,escalate,21,6.2
+3,8,0,0.97244,0.03012,1,0,pick red cube,pick red cube,pick red cube,confirm,0,1.0
+3,8,55,0.29825,0.05839,0,1,stack red on green,stack red on green,stack red on green,escalate,45,11.0
+3,19,126,0.27682,0.0576,0,1,stack blue on red,pick red cube,pick red cube,switch,0,1.0
+4,1,0,0.30416,0.05527,0,1,pick red cube,pick red cube,pick red cube,escalate,23,6.6
+4,7,52,0.29676,0.09461,0,1,stack red on green,stack red on green,stack red on green,escalate,1,2.2
+4,9,0,0.29277,0.12228,0,1,pick red cube,pick red cube,pick red cube,escalate,22,6.4
+4,16,0,0.34744,0.12212,0,1,pick red cube,pick red cube,pick red cube,escalate,14,4.8
+5,0,0,0.65141,0.05617,1,1,pick red cube,pick red cube,pick red cube,escalate,29,7.8
+5,8,0,0.29757,0.05904,0,1,pick red cube,pick red cube,pick red cube,escalate,21,6.2
+5,14,53,0.30116,0.06064,0,1,stack red on green,stack red on green,stack red on green,escalate,13,4.6
+5,19,105,0.28629,0.07413,0,1,stack blue on red,pick red cube,pick red cube,switch,0,1.0

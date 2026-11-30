@@ -1,0 +1,85 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,0,129,1.96517,0.02988,1,0,pick yellow cube,pick blue cube,pick blue cube,switch,0,1.0
+1,1,20,1.48489,0.00837,1,0,stack green on red,stack green on yellow,stack green on yellow,switch,0,1.0
+1,2,22,1.41672,0.00954,1,0,stack red on green,stack red on green,stack red on green,confirm,0,1.0
+1,4,24,1.18364,0.00737,1,0,stack yellow on red,stack yellow on green,stack yellow on green,switch,0,1.0
+1,4,62,1.68112,0.01649,1,0,pick red cube,pick blue cube,pick blue cube,switch,0,1.0
+1,5,22,1.47752,0.00714,1,0,stack yellow on blue,stack yellow on green,stack yellow on green,switch,0,1.0
+1,6,177,1.83507,0.05211,1,0,pick yellow cube,pick red cube,pick red cube,switch,0,1.0
+1,7,114,0.7722,0.03909,1,0,pick red cube,pick green cube,pick green cube,switch,0,1.0
+1,8,18,0.96152,0.00656,1,0,stack yellow on green,stack yellow on red,stack yellow on red,switch,0,1.0
+1,9,53,0.54885,0.10635,0,1,stack green on blue,pick green cube,pick green cube,switch,0,1.0
+1,10,54,1.30277,0.02188,1,0,pick yellow cube,pick yellow cube,pick yellow cube,confirm,0,1.0
+1,11,38,0.71174,0.01092,1,0,stack blue on green,stack blue on green,stack blue on green,confirm,0,1.0
+1,12,48,0.81353,0.01721,1,0,pick yellow cube,pick yellow cube,pick yellow cube,confirm,0,1.0
+1,13,20,1.03541,0.00604,1,0,stack red on green,stack red on green,stack red on green,confirm,0,1.0
+1,17,0,0.26331,0.0957,0,1,pick blue cube,pick blue cube,pick blue cube,escalate,23,3.15
+1,18,26,0.93803,0.01309,1,0,stack blue on red,stack blue on red,stack blue on red,confirm,0,1.0
+1,19,50,0.91484,0.01692,1,0,pick yellow cube,pick yellow cube,pick yellow cube,confirm,0,1.0
+2,0,116,0.25538,0.06307,0,1,stack red on yellow,pick yellow cube,pick yellow cube,switch,0,1.0
+2,1,128,0.44163,0.0622,0,1,stack green on red,pick green cube,pick green cube,switch,0,1.0
+2,2,118,0.69758,0.03876,1,0,stack yellow on red,pick red cube,pick red cube,switch,0,1.0
+2,3,140,0.47173,0.06399,0,1,stack red on green,pick red cube,pick red cube,switch,0,1.0
+2,4,130,0.64881,0.05657,1,0,stack blue on red,pick red cube,pick red cube,switch,0,1.0
+2,5,70,0.64433,0.00319,1,0,pick green cube,pick green cube,pick green cube,confirm,0,1.0
+2,6,34,0.6441,0.00733,1,0,stack red on green,stack red on green,stack red on green,confirm,0,1.0
+2,7,160,0.43631,0.07855,0,1,stack green on yellow,pick yellow cube,pick yellow cube,switch,0,1.0
+2,8,20,0.64384,0.00539,1,0,stack green on red,stack green on red,stack green on red,confirm,0,1.0
+2,9,136,0.3026,0.07971,0,1,stack red on yellow,pick yellow cube,pick yellow cube,switch,0,1.0
+2,10,20,1.15381,0.01117,1,0,stack green on blue,stack green on blue,stack green on blue,confirm,0,1.0
+2,11,20,1.98433,0.00894,1,0,stack red on blue,stack red on green,stack red on green,switch,0,1.0
+2,13,138,2.04604,0.01813,1,0,pick blue cube,pick green cube,pick green cube,switch,0,1.0
+2,14,43,0.7066,0.01854,1,0,stack blue on green,stack blue on green,stack blue on green,confirm,0,1.0
+2,15,36,0.71908,0.01006,1,0,stack blue on yellow,stack blue on yellow,stack blue on yellow,confirm,0,1.0
+2,15,40,0.81068,0.01222,1,0,stack blue on yellow,stack blue on yellow,stack blue on yellow,confirm,0,1.0
+2,17,111,0.3654,0.11871,0,1,stack green on yellow,pick yellow cube,pick yellow cube,switch,0,1.0
+2,18,81,0.27813,0.10088,0,1,pick blue cube,pick blue cube,pick blue cube,escalate,1,2.05
+3,0,110,0.74532,0.03882,1,0,stack red on green,pick green cube,pick green cube,switch,0,1.0
+3,2,75,0.73658,0.02288,1,0,stack yellow on red,stack yellow on red,stack yellow on red,confirm,0,1.0
+3,3,137,0.44262,0.09656,0,1,stack blue on yellow,pick yellow cube,pick yellow cube,switch,0,1.0
+3,4,132,0.46417,0.06104,0,1,stack red on blue,pick red cube,pick red cube,switch,0,1.0
+3,5,131,0.90879,0.04347,1,0,stack red on blue,pick blue cube,pick blue cube,switch,0,1.0
+3,6,99,0.92884,0.00974,1,0,stack yellow on red,stack yellow on red,stack yellow on red,confirm,0,1.0
+3,6,139,0.84503,0.0632,1,1,pick red cube,pick red cube,pick red cube,escalate,19,2.95
+3,9,84,0.65337,0.01622,1,0,stack green on blue,stack green on blue,stack green on blue,confirm,0,1.0
+3,11,124,0.32576,0.05943,0,1,stack blue on green,pick green cube,pick green cube,switch,0,1.0
+3,12,132,0.44341,0.09502,0,1,stack yellow on blue,pick blue cube,pick blue cube,switch,0,1.0
+3,13,48,1.53953,0.07673,1,1,pick green cube,pick yellow cube,pick yellow cube,switch,0,1.0
+3,13,74,1.50241,0.00554,1,0,stack yellow on green,stack yellow on red,stack yellow on red,switch,0,1.0
+3,14,114,0.73063,0.08083,1,1,pick red cube,pick red cube,pick red cube,escalate,18,2.9
+3,17,103,0.8753,0.01342,1,0,stack yellow on blue,pick blue cube,pick blue cube,switch,0,1.0
+4,0,22,1.29094,0.01577,1,0,stack blue on red,stack blue on red,stack blue on red,confirm,0,1.0
+4,2,70,0.81797,0.0087,1,0,stack yellow on red,stack yellow on red,stack yellow on red,confirm,0,1.0
+4,2,74,1.26019,0.01491,1,0,stack yellow on red,stack yellow on red,stack yellow on red,confirm,0,1.0
+4,3,26,0.66619,0.01366,1,0,stack blue on red,stack blue on red,stack blue on red,confirm,0,1.0
+4,4,108,0.74477,0.02133,1,0,stack red on yellow,pick yellow cube,pick yellow cube,switch,0,1.0
+4,5,24,0.66876,0.00945,1,0,stack red on green,stack red on green,stack red on green,confirm,0,1.0
+4,6,29,0.67727,0.02113,1,0,stack red on green,stack red on green,stack red on green,confirm,0,1.0
+4,7,81,1.17583,0.01039,1,0,stack blue on red,stack blue on red,stack blue on red,confirm,0,1.0
+4,8,119,0.7179,0.02763,1,0,stack green on yellow,pick yellow cube,pick yellow cube,switch,0,1.0
+4,9,27,0.97804,0.01395,1,0,stack yellow on red,stack yellow on red,stack yellow on red,confirm,0,1.0
+4,10,115,0.82991,0.03346,1,0,stack yellow on red,pick red cube,pick red cube,switch,0,1.0
+4,11,18,1.57615,0.00772,1,0,stack yellow on red,stack yellow on red,stack yellow on red,confirm,0,1.0
+4,13,120,0.92679,0.02987,1,0,stack red on green,pick green cube,pick green cube,switch,0,1.0
+4,14,130,0.86663,0.03093,1,0,stack red on yellow,pick yellow cube,pick yellow cube,switch,0,1.0
+4,15,27,0.9866,0.00634,1,0,stack yellow on red,stack yellow on red,stack yellow on red,confirm,0,1.0
+4,15,31,1.4147,0.02969,1,0,stack yellow on red,stack yellow on red,stack yellow on red,confirm,0,1.0
+4,16,118,0.69688,0.03955,1,0,stack yellow on green,pick green cube,pick green cube,switch,0,1.0
+4,17,47,1.26608,0.03539,1,0,pick red cube,pick blue cube,pick blue cube,switch,0,1.0
+4,18,22,0.77925,0.0061,1,0,stack yellow on red,stack yellow on red,stack yellow on red,confirm,0,1.0
+4,19,65,0.79594,0.01068,1,0,pick blue cube,pick blue cube,pick blue cube,confirm,0,1.0
+5,0,79,0.87822,0.00719,1,0,stack green on blue,stack green on blue,stack green on blue,confirm,0,1.0
+5,1,108,1.93286,0.02893,1,0,pick red cube,pick yellow cube,pick yellow cube,switch,0,1.0
+5,2,87,0.66677,0.01506,1,0,stack blue on green,stack blue on green,stack blue on green,confirm,0,1.0
+5,3,120,1.00292,0.05127,1,0,pick yellow cube,pick yellow cube,pick yellow cube,confirm,0,1.0
+5,4,49,0.30939,0.07234,0,1,pick green cube,pick green cube,pick green cube,escalate,29,3.45
+5,8,87,1.20898,0.00623,1,0,stack green on blue,stack green on blue,stack green on blue,confirm,0,1.0
+5,9,49,0.81613,0.03349,1,0,pick green cube,pick green cube,pick green cube,confirm,0,1.0
+5,10,25,0.65724,0.01327,1,0,stack yellow on green,stack yellow on green,stack yellow on green,confirm,0,1.0
+5,11,28,0.66311,0.00848,1,0,stack blue on red,stack blue on red,stack blue on red,confirm,0,1.0
+5,13,140,0.97584,0.06099,1,1,stack red on blue,pick blue cube,pick blue cube,switch,0,1.0
+5,16,19,0.95767,0.00663,1,0,stack red on green,stack red on green,stack red on green,confirm,0,1.0
+5,16,80,0.64365,0.01646,1,0,stack yellow on red,stack yellow on red,stack yellow on red,confirm,0,1.0
+5,16,88,0.74298,0.00556,1,0,stack yellow on red,stack yellow on red,stack yellow on red,confirm,0,1.0
+5,16,92,0.72339,0.01062,1,0,stack yellow on red,stack yellow on red,stack yellow on red,confirm,0,1.0
+5,17,102,1.25444,0.08473,1,1,pick blue cube,pick blue cube,pick blue cube,escalate,27,3.35

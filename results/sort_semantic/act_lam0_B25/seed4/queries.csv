@@ -1,0 +1,26 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,3,130,1.10997,0.00628,1,0,put yellow in green bin,pick green cube,,takeover,28,1.0
+1,7,16,0.63176,0.07143,0,1,pick red cube,pick red cube,,takeover,1,1.0
+1,11,20,1.76985,0.0076,1,0,put green in red bin,put green in green bin,,takeover,32,1.0
+1,15,15,1.71243,0.00542,1,0,put yellow in green bin,put yellow in blue bin,,takeover,35,1.0
+1,19,61,1.889,0.01775,1,0,pick red cube,pick red cube,,takeover,30,1.0
+2,3,21,1.34463,0.00612,1,0,put red in green bin,put red in red bin,,takeover,30,1.0
+2,7,22,1.10549,0.00688,1,0,put red in green bin,put red in green bin,,takeover,33,1.0
+2,12,119,1.57978,0.03265,1,0,pick blue cube,pick red cube,,takeover,6,1.0
+2,15,18,1.51022,0.00923,1,0,put green in red bin,put green in red bin,,takeover,37,1.0
+2,19,23,1.1212,0.00634,1,0,put red in red bin,put red in red bin,,takeover,34,1.0
+3,3,22,1.63983,0.00684,1,0,put red in green bin,put red in blue bin,,takeover,41,1.0
+3,7,8,0.32589,0.04326,0,1,pick red cube,pick red cube,,takeover,14,1.0
+3,11,60,1.57339,0.01939,1,0,pick red cube,pick red cube,,takeover,45,1.0
+3,15,52,0.46664,0.04155,0,1,pick blue cube,pick green cube,,takeover,6,1.0
+3,19,82,1.15622,0.00598,1,0,put blue in green bin,put blue in red bin,,takeover,30,1.0
+4,3,17,0.98259,0.00601,1,0,put red in green bin,put red in blue bin,,takeover,35,1.0
+4,7,4,0.24749,0.04387,0,1,pick red cube,pick red cube,,takeover,16,1.0
+4,11,54,1.9687,0.02449,1,0,pick red cube,pick red cube,,takeover,30,1.0
+4,15,8,0.32616,0.0495,0,1,pick blue cube,pick blue cube,,takeover,15,1.0
+4,19,78,0.35477,0.05059,0,1,pick yellow cube,pick red cube,,takeover,26,1.0
+5,3,4,0.22783,0.03882,0,1,pick red cube,pick red cube,,takeover,16,1.0
+5,7,4,0.26192,0.04014,0,1,pick green cube,pick green cube,,takeover,16,1.0
+5,11,8,0.43368,0.06312,0,1,pick blue cube,pick blue cube,,takeover,12,1.0
+5,15,20,0.29472,0.04596,0,1,pick blue cube,pick blue cube,,takeover,2,1.0
+5,19,8,0.32528,0.05463,0,1,pick blue cube,pick blue cube,,takeover,14,1.0

@@ -1,0 +1,25 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,3,109,1.11467,0.03764,1,0,stack blue on red,pick blue cube,,takeover,19,1.0
+1,7,22,1.9361,0.00533,1,0,stack yellow on red,stack yellow on green,,takeover,30,1.0
+1,12,112,0.28425,0.1071,0,1,stack red on green,pick green cube,,takeover,19,1.0
+1,15,113,0.7071,0.01706,1,0,stack green on blue,pick blue cube,,takeover,29,1.0
+1,19,19,1.0053,0.00479,1,0,stack red on yellow,stack red on green,,takeover,27,1.0
+2,3,91,1.31729,0.00593,1,0,stack green on blue,stack green on blue,,takeover,34,1.0
+2,7,122,0.60942,0.06363,0,1,stack red on green,pick green cube,,takeover,7,1.0
+2,11,118,0.27551,0.0595,0,1,stack red on green,pick green cube,,takeover,8,1.0
+2,16,43,0.71119,0.01197,1,0,stack green on blue,stack green on blue,,takeover,17,1.0
+2,19,23,1.0845,0.0061,1,0,stack blue on red,stack blue on red,,takeover,32,1.0
+3,3,41,0.77507,0.0108,1,0,stack green on blue,stack green on blue,,takeover,15,1.0
+3,7,43,1.02964,0.03085,1,0,stack red on blue,pick red cube,,takeover,20,1.0
+3,13,52,0.27744,0.11031,0,1,pick blue cube,pick blue cube,,takeover,27,1.0
+3,15,76,0.42267,0.05989,0,1,pick red cube,pick blue cube,,takeover,45,1.0
+3,19,50,0.74781,0.01345,1,0,stack red on blue,pick red cube,,takeover,5,1.0
+4,3,18,0.9339,0.00989,1,0,stack red on blue,stack red on green,,takeover,31,1.0
+4,9,24,1.04374,0.00932,1,0,stack yellow on green,stack yellow on red,,takeover,31,1.0
+4,12,139,0.21946,0.0746,0,1,stack blue on yellow,pick yellow cube,,takeover,20,1.0
+4,16,21,0.98666,0.01197,1,0,stack red on blue,stack red on green,,takeover,31,1.0
+4,19,28,0.25678,0.0596,0,1,pick green cube,pick green cube,,takeover,22,1.0
+5,3,49,0.4104,0.12092,0,1,pick yellow cube,pick yellow cube,,takeover,27,1.0
+5,7,55,0.36973,0.08523,0,1,pick yellow cube,pick yellow cube,,takeover,28,1.0
+5,11,23,1.56032,0.00532,1,0,stack yellow on red,stack yellow on green,,takeover,30,1.0
+5,16,20,0.819,0.01096,1,0,stack red on blue,stack red on blue,,takeover,24,1.0

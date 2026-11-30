@@ -1,0 +1,25 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,1,92,0.20903,0.07092,0,1,pick yellow cube,pick yellow cube,,takeover,24,3.4
+1,4,119,1.15463,0.02672,1,0,put yellow in green bin,pick green cube,,takeover,26,3.6
+1,8,25,1.54692,0.00878,1,0,put red in blue bin,put red in blue bin,,takeover,30,4.0
+1,12,116,1.3075,0.02271,1,0,put green in blue bin,pick red cube,,takeover,35,4.5
+1,16,89,1.26787,0.00426,1,0,put yellow in red bin,pick green cube,,takeover,33,4.3
+2,4,23,1.70364,0.0125,1,0,put yellow in green bin,put yellow in green bin,,takeover,37,4.7
+2,6,22,1.26002,0.00762,1,0,put green in red bin,put green in red bin,,takeover,29,3.9
+2,10,90,1.16968,0.00904,1,0,put green in green bin,put green in green bin,,takeover,27,3.7
+2,14,19,1.26714,0.00773,1,0,put green in blue bin,put green in red bin,,takeover,39,4.9
+2,18,102,1.18627,0.01136,1,0,put yellow in blue bin,put yellow in blue bin,,takeover,11,2.1
+3,1,88,1.75174,0.0095,1,0,put red in blue bin,put red in blue bin,,takeover,40,5.0
+3,7,20,1.28035,0.00824,1,0,put green in red bin,put green in red bin,,takeover,38,4.8
+3,11,82,1.71767,0.00655,1,0,put green in red bin,put green in red bin,,takeover,32,4.2
+3,15,19,1.30443,0.01292,1,0,put red in blue bin,put red in blue bin,,takeover,35,4.5
+4,2,79,0.40893,0.07103,0,1,pick red cube,pick red cube,,takeover,1,1.1
+4,2,80,1.43558,0.0106,1,0,put red in green bin,put red in red bin,,takeover,33,4.3
+4,6,49,2.03877,0.01569,1,0,pick red cube,pick green cube,,takeover,6,1.6
+4,8,91,1.35482,0.0074,1,0,put yellow in red bin,put yellow in green bin,,takeover,30,4.0
+4,12,16,1.95805,0.00989,1,0,put red in blue bin,put red in blue bin,,takeover,35,4.5
+4,16,76,1.89363,0.00572,1,0,put green in blue bin,pick red cube,,takeover,32,4.2
+5,2,83,1.27295,0.01145,1,0,put green in red bin,put green in blue bin,,takeover,35,4.5
+5,5,12,1.34345,0.00541,1,0,put yellow in green bin,put yellow in red bin,,takeover,34,4.4
+5,10,20,1.27937,0.00774,1,0,put green in blue bin,put green in blue bin,,takeover,39,4.9
+5,15,82,1.36849,0.00956,1,0,put blue in blue bin,put blue in blue bin,,takeover,40,5.0

@@ -1,0 +1,25 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,4,18,1.93,0.03777,1,0,pick blue cube,stack green on yellow,,takeover,29,1.0
+1,8,18,0.48235,0.00569,1,0,stack blue on green,stack blue on green,,takeover,30,1.0
+1,11,19,0.81296,0.00566,1,0,stack red on green,stack red on green,,takeover,33,1.0
+1,15,19,1.28389,0.00843,1,0,stack blue on green,stack blue on yellow,,takeover,28,1.0
+2,3,25,1.34836,0.00971,1,0,stack yellow on green,stack yellow on red,,takeover,38,1.0
+2,7,150,1.61755,0.05658,1,1,pick red cube,pick blue cube,,takeover,30,1.0
+2,11,133,0.41345,0.05849,0,1,stack blue on green,pick green cube,,takeover,45,1.0
+2,16,20,1.89329,0.0062,1,0,stack yellow on green,stack yellow on green,,takeover,28,1.0
+2,19,152,0.35762,0.06194,0,1,stack yellow on blue,pick blue cube,,takeover,28,1.0
+3,3,141,0.37746,0.07649,0,1,stack blue on green,pick green cube,,takeover,24,1.0
+3,8,18,1.39451,0.00973,1,0,stack blue on green,stack blue on yellow,,takeover,28,1.0
+3,12,72,0.56744,0.01031,1,0,stack green on yellow,stack green on yellow,,takeover,45,1.0
+3,17,159,1.82197,0.07774,1,1,pick red cube,pick blue cube,,takeover,21,1.0
+3,19,53,0.40282,0.05659,0,1,pick red cube,pick red cube,,takeover,30,1.0
+4,3,131,0.32859,0.05494,0,1,stack yellow on blue,pick blue cube,,takeover,45,1.0
+4,8,16,0.2403,0.05704,0,1,pick blue cube,pick blue cube,,takeover,2,1.0
+4,11,52,0.49268,0.02453,1,0,pick yellow cube,pick yellow cube,,takeover,35,1.0
+4,15,132,0.25755,0.0631,0,1,stack green on red,pick green cube,,takeover,28,1.0
+4,19,20,1.8989,0.00821,1,0,stack yellow on green,stack yellow on red,,takeover,35,1.0
+5,3,31,0.52209,0.01522,1,0,stack green on red,stack green on red,,takeover,16,1.0
+5,7,22,1.87811,0.00675,1,0,stack yellow on blue,stack yellow on green,,takeover,29,1.0
+5,11,115,0.8258,0.03616,1,0,pick yellow cube,pick yellow cube,,takeover,3,1.0
+5,16,22,1.5461,0.00759,1,0,stack yellow on green,stack yellow on red,,takeover,32,1.0
+5,19,24,0.51992,0.01017,1,0,stack green on blue,stack green on blue,,takeover,31,1.0

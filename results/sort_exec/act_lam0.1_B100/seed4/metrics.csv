@@ -1,7 +1,7 @@
-task,variant,channel,lam,budget,seed,round,cum_cost,queries,query_precision,success,semantic_fail_rate,exec_fail_rate,dh_size,dl_size
-sort,exec,act,0.1,100.0,4,0,0.0,0,nan,0.46,0.26,0.28,7662,7662
-sort,exec,act,0.1,100.0,4,1,20.0,6,0.16666666666666666,0.54,0.28,0.18,7662,7802
-sort,exec,act,0.1,100.0,4,2,40.0,11,0.6,0.36,0.38,0.26,7662,7952
-sort,exec,act,0.1,100.0,4,3,59.1,17,1.0,0.46,0.36,0.18,7662,8083
-sort,exec,act,0.1,100.0,4,4,79.1,24,0.8571428571428571,0.54,0.28,0.18,7662,8213
-sort,exec,act,0.1,100.0,4,5,99.1,31,0.5714285714285714,0.47,0.32,0.21,7662,8343
+task,variant,channel,lam,budget,oracle_noise,seed,round,cum_cost,queries,query_precision,success,semantic_fail_rate,exec_fail_rate,sem_fail_div,exec_fail_div,sem_fail_cf,exec_fail_cf,cf_n,cf_div_agree,dh_size,dl_size
+sort,exec,act,0.1,100.0,0.0,4,0,0.0,0,nan,0.53,0.15,0.32,0.0,0.47,0.04,0.43,47,0.9148936170212766,2238,2238
+sort,exec,act,0.1,100.0,0.0,4,1,17.9,5,0.4,0.66,0.16,0.18,0.0,0.34,nan,nan,0,nan,2238,2367
+sort,exec,act,0.1,100.0,0.0,4,2,36.8,13,0.375,0.6,0.22,0.18,0.0,0.4,nan,nan,0,nan,2238,2476
+sort,exec,act,0.1,100.0,0.0,4,3,54.8,19,0.8333333333333334,0.7,0.2,0.1,0.0,0.3,nan,nan,0,nan,2238,2596
+sort,exec,act,0.1,100.0,0.0,4,4,73.8,25,0.3333333333333333,0.74,0.2,0.06,0.0,0.26,nan,nan,0,nan,2238,2726
+sort,exec,act,0.1,100.0,0.0,4,5,91.7,33,0.125,0.79,0.07,0.14,0.0,0.21,0.05,0.16,21,0.7619047619047619,2238,2825

@@ -1,0 +1,7 @@
+task,variant,channel,lam,budget,oracle_noise,seed,round,cum_cost,queries,query_precision,success,semantic_fail_rate,exec_fail_rate,sem_fail_div,exec_fail_div,sem_fail_cf,exec_fail_cf,cf_n,cf_div_agree,dh_size,dl_size
+sort,semantic,route,0.2,100.0,0.0,4,0,0.0,0,nan,0.52,0.45,0.03,0.46,0.02,0.46,0.019999999999999983,48,1.0,6025,6025
+sort,semantic,route,0.2,100.0,0.0,4,1,19.2,9,0.75,0.52,0.44,0.04,0.44,0.04,nan,nan,0,nan,6034,6061
+sort,semantic,route,0.2,100.0,0.0,4,2,39.0,25,0.625,0.42,0.54,0.04,0.56,0.02,nan,nan,0,nan,6050,6075
+sort,semantic,route,0.2,100.0,0.0,4,3,58.6,30,0.6,0.64,0.28,0.08,0.36,0.0,nan,nan,0,nan,6055,6138
+sort,semantic,route,0.2,100.0,0.0,4,4,78.2,36,0.3333333333333333,0.46,0.48,0.06,0.5,0.04,nan,nan,0,nan,6061,6191
+sort,semantic,route,0.2,100.0,0.0,4,5,97.6,41,0.6,0.5,0.45,0.05,0.47,0.03,0.47,0.030000000000000027,50,0.96,6066,6243

@@ -1,0 +1,25 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,3,4,0.29705,0.07609,0,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+1,9,72,0.32589,0.07073,0,1,stack red on green,pick red cube,pick red cube,lang,0,1.0
+1,11,161,0.31597,0.0747,0,1,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+1,17,129,0.30139,0.07142,0,1,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+2,3,140,0.33702,0.07569,0,1,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+2,7,119,1.10172,0.05568,1,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,11,0,0.29925,0.08285,0,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,15,143,0.32311,0.0712,0,1,stack blue on red,pick blue cube,pick blue cube,lang,0,1.0
+2,19,151,0.33432,0.07018,0,1,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+3,3,145,0.41181,0.02435,1,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+3,7,115,0.58813,0.01531,1,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+3,11,106,1.19603,0.0465,1,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+3,16,53,0.43863,0.03837,1,0,stack red on green,pick red cube,pick red cube,lang,0,1.0
+3,19,0,0.30297,0.08362,0,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,3,0,0.28331,0.24857,0,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,9,128,0.53708,0.09088,1,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,11,114,0.57099,0.01319,1,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+4,15,60,0.64507,0.04095,1,0,stack red on green,pick red cube,pick red cube,lang,0,1.0
+4,19,113,0.45916,0.01215,1,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+5,3,121,0.34994,0.08254,0,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,9,108,1.5481,0.02636,1,0,stack red on green,pick red cube,pick red cube,lang,0,1.0
+5,11,54,0.7958,0.06091,1,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,16,0,0.30413,0.09721,0,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,19,124,0.34025,0.07076,0,1,pick red cube,pick red cube,pick red cube,lang,0,1.0

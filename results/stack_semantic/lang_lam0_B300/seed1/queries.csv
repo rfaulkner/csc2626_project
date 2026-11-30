@@ -1,0 +1,175 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,0,129,1.96517,0.02988,1,0,pick yellow cube,pick blue cube,pick blue cube,lang,0,1.0
+1,1,20,1.48489,0.00837,1,0,stack green on red,stack green on yellow,stack green on yellow,lang,0,1.0
+1,1,51,1.2892,0.01765,1,0,pick red cube,pick blue cube,pick blue cube,lang,0,1.0
+1,1,114,0.65752,0.01277,1,0,stack blue on green,pick green cube,pick green cube,lang,0,1.0
+1,2,22,1.47042,0.00672,1,0,stack red on green,stack red on green,stack red on green,lang,0,1.0
+1,4,24,1.1833,0.00689,1,0,stack yellow on red,stack yellow on green,stack yellow on green,lang,0,1.0
+1,4,62,1.66966,0.0212,1,0,pick red cube,pick blue cube,pick blue cube,lang,0,1.0
+1,4,98,1.15076,0.00729,1,0,stack blue on yellow,stack blue on yellow,stack blue on yellow,lang,0,1.0
+1,5,23,1.45553,0.01216,1,0,stack yellow on blue,stack yellow on green,stack yellow on green,lang,0,1.0
+1,5,58,1.26975,0.04363,1,0,pick red cube,pick blue cube,pick blue cube,lang,0,1.0
+1,5,85,0.77706,0.00949,1,0,stack blue on yellow,stack blue on yellow,stack blue on yellow,lang,0,1.0
+1,5,133,0.83479,0.05989,1,1,stack blue on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+1,6,70,0.26698,0.06007,0,1,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+1,6,148,0.42252,0.06123,0,1,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+1,7,129,0.28741,0.0752,0,1,stack yellow on green,pick yellow cube,pick yellow cube,lang,0,1.0
+1,8,18,1.01465,0.0067,1,0,stack yellow on green,stack yellow on red,stack yellow on red,lang,0,1.0
+1,8,48,0.91587,0.0177,1,0,pick blue cube,pick green cube,pick green cube,lang,0,1.0
+1,8,75,0.93665,0.00916,1,0,stack green on yellow,stack green on yellow,stack green on yellow,lang,0,1.0
+1,9,134,0.47032,0.08393,0,1,stack green on blue,pick green cube,pick green cube,lang,0,1.0
+1,10,54,1.27201,0.02457,1,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+1,10,145,0.2949,0.06411,0,1,stack yellow on green,pick green cube,pick green cube,lang,0,1.0
+1,11,0,0.26727,0.06104,0,1,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+1,11,34,0.65721,0.0061,1,0,stack blue on green,stack blue on green,stack blue on green,lang,0,1.0
+1,12,48,0.88027,0.02101,1,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+1,12,128,0.34645,0.09763,0,1,stack yellow on green,pick green cube,pick green cube,lang,0,1.0
+1,13,20,1.33678,0.00533,1,0,stack red on green,stack red on green,stack red on green,lang,0,1.0
+1,13,72,0.64976,0.01709,1,0,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+1,14,123,0.3957,0.07,0,1,stack blue on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+1,14,143,0.86891,0.01447,1,0,stack yellow on red,stack yellow on red,stack yellow on red,lang,0,1.0
+1,16,144,0.23981,0.06898,0,1,stack red on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+1,17,0,0.26331,0.10062,0,1,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+1,17,33,0.9841,0.01095,1,0,stack blue on red,stack blue on red,stack blue on red,lang,0,1.0
+1,17,115,1.39614,0.055,1,0,pick red cube,pick blue cube,pick blue cube,lang,0,1.0
+1,17,163,0.91432,0.06279,1,1,pick red cube,pick blue cube,pick blue cube,lang,0,1.0
+1,18,25,0.87292,0.00951,1,0,stack blue on red,stack blue on red,stack blue on red,lang,0,1.0
+1,18,81,0.88299,0.0063,1,0,stack green on blue,stack green on blue,stack green on blue,lang,0,1.0
+1,19,50,0.88201,0.01602,1,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+2,1,52,0.73547,0.02644,1,0,stack green on red,pick green cube,pick green cube,lang,0,1.0
+2,1,100,0.81594,0.06115,1,1,stack green on red,pick blue cube,pick blue cube,lang,0,1.0
+2,1,123,1.20897,0.00689,1,0,stack blue on green,stack blue on green,stack blue on green,lang,0,1.0
+2,1,171,1.04252,0.02552,1,0,stack blue on green,pick green cube,pick green cube,lang,0,1.0
+2,2,58,0.69363,0.00473,1,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+2,2,105,0.67815,0.01008,1,0,stack yellow on red,stack yellow on red,stack yellow on red,lang,0,1.0
+2,4,84,0.67397,0.00585,1,0,stack blue on red,stack blue on red,stack blue on red,lang,0,1.0
+2,4,132,1.09989,0.09139,1,1,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+2,5,117,0.27291,0.09,0,1,stack green on blue,pick blue cube,pick blue cube,lang,0,1.0
+2,6,92,0.6443,0.01098,1,0,stack blue on red,stack blue on red,stack blue on red,lang,0,1.0
+2,6,135,1.60778,0.10839,1,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,7,12,0.2829,0.06685,0,1,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+2,7,142,0.23168,0.06618,0,1,stack green on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+2,8,20,0.64389,0.0061,1,0,stack green on red,stack green on red,stack green on red,lang,0,1.0
+2,8,68,1.15859,0.0619,1,1,pick green cube,pick green cube,pick green cube,lang,0,1.0
+2,8,91,1.18012,0.01396,1,0,pick green cube,stack green on red,stack green on red,lang,0,1.0
+2,8,145,1.06123,0.00659,1,0,stack blue on green,stack blue on green,stack blue on green,lang,0,1.0
+2,10,20,0.94985,0.00612,1,0,stack green on blue,stack green on blue,stack green on blue,lang,0,1.0
+2,10,75,0.71811,0.00691,1,0,stack yellow on green,stack yellow on green,stack yellow on green,lang,0,1.0
+2,10,123,0.87117,0.04436,1,0,pick green cube,pick green cube,pick green cube,lang,0,1.0
+2,10,137,0.97517,0.01155,1,0,pick green cube,stack green on blue,stack green on blue,lang,0,1.0
+2,10,161,1.36787,0.01844,1,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+2,11,21,1.77619,0.00626,1,0,stack red on blue,stack red on green,stack red on green,lang,0,1.0
+2,11,52,1.11745,0.01759,1,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+2,11,81,1.39387,0.00869,1,0,stack yellow on red,stack yellow on red,stack yellow on red,lang,0,1.0
+2,12,97,0.73534,0.00599,1,0,stack blue on yellow,stack blue on yellow,stack blue on yellow,lang,0,1.0
+2,14,46,0.85465,0.01027,1,0,stack blue on green,pick blue cube,pick blue cube,lang,0,1.0
+2,14,94,0.64183,0.20415,0,1,stack blue on green,pick yellow cube,pick yellow cube,lang,0,1.0
+2,15,55,1.1972,0.02625,1,0,pick green cube,pick green cube,pick green cube,lang,0,1.0
+2,15,86,0.78262,0.01718,1,0,stack green on blue,stack green on blue,stack green on blue,lang,0,1.0
+2,15,134,0.54247,0.0786,0,1,stack green on blue,pick blue cube,pick blue cube,lang,0,1.0
+2,16,116,1.01132,0.01818,1,0,stack red on green,pick green cube,pick green cube,lang,0,1.0
+2,18,83,0.7117,0.00623,1,0,stack blue on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+2,18,131,0.71981,0.08543,1,1,stack blue on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+2,18,179,0.72345,0.17515,1,1,stack blue on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+2,19,23,0.76769,0.01087,1,0,stack yellow on green,stack yellow on green,stack yellow on green,lang,0,1.0
+2,19,58,1.19674,0.04862,1,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,19,124,1.22643,0.0164,1,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+3,0,31,0.85286,0.01145,1,0,stack green on yellow,stack green on yellow,stack green on yellow,lang,0,1.0
+3,0,105,2.15461,0.02125,1,0,pick yellow cube,pick green cube,pick green cube,lang,0,1.0
+3,3,125,0.87413,0.01197,1,0,stack blue on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+3,4,18,0.69468,0.00659,1,0,stack blue on green,stack blue on green,stack blue on green,lang,0,1.0
+3,4,126,1.78824,0.04536,1,0,stack red on blue,pick blue cube,pick blue cube,lang,0,1.0
+3,5,116,0.87952,0.02373,1,0,stack red on blue,pick blue cube,pick blue cube,lang,0,1.0
+3,5,164,1.2218,0.02025,1,0,stack red on blue,pick blue cube,pick blue cube,lang,0,1.0
+3,6,50,1.21146,0.01864,1,0,pick yellow cube,pick red cube,pick red cube,lang,0,1.0
+3,6,77,0.20078,0.27848,0,1,stack red on blue,stack red on blue,stack red on blue,lang,0,1.0
+3,6,175,1.27792,0.02786,1,0,stack yellow on red,pick red cube,pick red cube,lang,0,1.0
+3,7,111,0.87433,0.00762,1,0,stack blue on yellow,stack blue on yellow,stack blue on yellow,lang,0,1.0
+3,7,174,0.74676,0.01316,1,0,stack yellow on green,stack yellow on green,stack yellow on green,lang,0,1.0
+3,8,80,0.74157,0.01136,1,0,stack yellow on green,stack yellow on green,stack yellow on green,lang,0,1.0
+3,9,79,1.39661,0.01128,1,0,stack green on blue,stack green on blue,stack green on blue,lang,0,1.0
+3,10,43,0.20801,0.1294,0,1,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+3,10,109,0.95011,0.00998,1,0,stack blue on yellow,pick blue cube,pick blue cube,lang,0,1.0
+3,11,19,0.71829,0.00644,1,0,stack green on red,stack green on red,stack green on red,lang,0,1.0
+3,11,102,0.6593,0.0198,1,0,stack blue on green,stack blue on green,stack blue on green,lang,0,1.0
+3,11,150,1.397,0.03977,1,0,stack blue on green,pick green cube,pick green cube,lang,0,1.0
+3,12,27,0.6596,0.00695,1,0,stack blue on red,stack blue on red,stack blue on red,lang,0,1.0
+3,13,23,1.06828,0.01197,1,0,stack red on green,stack red on green,stack red on green,lang,0,1.0
+3,14,119,1.20478,0.05866,1,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+3,15,112,0.7581,0.033,1,0,stack blue on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+3,15,160,0.74067,0.05589,1,0,stack blue on yellow,pick blue cube,pick blue cube,lang,0,1.0
+3,16,120,0.77168,0.04239,1,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+3,17,29,0.85291,0.01318,1,0,stack blue on red,stack blue on red,stack blue on red,lang,0,1.0
+3,17,116,0.80412,0.02136,1,0,stack yellow on blue,pick blue cube,pick blue cube,lang,0,1.0
+3,18,92,0.67187,0.0075,1,0,stack red on green,stack red on green,stack red on green,lang,0,1.0
+3,19,122,0.90093,0.02572,1,0,stack blue on green,pick green cube,pick green cube,lang,0,1.0
+4,0,22,0.77727,0.00651,1,0,stack blue on red,stack blue on red,stack blue on red,lang,0,1.0
+4,0,123,1.28954,0.07707,1,1,stack green on blue,pick blue cube,pick blue cube,lang,0,1.0
+4,1,135,0.3129,0.07132,0,1,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+4,2,26,0.95725,0.01337,1,0,stack red on green,stack red on green,stack red on green,lang,0,1.0
+4,2,72,1.06958,0.00863,1,0,stack yellow on red,stack yellow on red,stack yellow on red,lang,0,1.0
+4,3,55,0.78133,0.02615,1,0,pick green cube,pick green cube,pick green cube,lang,0,1.0
+4,3,117,1.21145,0.0284,1,0,stack green on blue,pick blue cube,pick blue cube,lang,0,1.0
+4,3,145,0.93555,0.01039,1,0,stack blue on red,stack blue on red,stack blue on red,lang,0,1.0
+4,4,94,0.6755,0.02723,1,0,stack red on yellow,stack red on yellow,stack red on yellow,lang,0,1.0
+4,5,24,0.98412,0.00824,1,0,stack red on green,stack red on green,stack red on green,lang,0,1.0
+4,5,128,1.12616,0.09457,1,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,5,176,1.09439,0.20277,1,1,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+4,6,33,0.76411,0.0256,1,0,stack red on green,stack red on green,stack red on green,lang,0,1.0
+4,6,71,0.73862,0.01334,1,0,stack yellow on red,stack yellow on red,stack yellow on red,lang,0,1.0
+4,6,119,0.70482,0.10509,1,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,6,167,0.76072,0.59382,1,1,stack yellow on red,pick yellow cube,pick yellow cube,lang,0,1.0
+4,7,26,0.88061,0.00851,1,0,stack red on green,stack red on green,stack red on green,lang,0,1.0
+4,7,96,0.7887,0.04206,1,0,stack blue on red,stack blue on red,stack blue on red,lang,0,1.0
+4,8,64,0.20951,0.06064,0,1,pick green cube,pick green cube,pick green cube,lang,0,1.0
+4,8,122,1.58554,0.02164,1,0,stack green on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+4,8,170,1.14138,0.02072,1,0,stack green on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+4,9,34,0.65985,0.02557,1,0,stack yellow on red,stack yellow on red,stack yellow on red,lang,0,1.0
+4,11,21,0.66961,0.01538,1,0,stack yellow on red,stack yellow on red,stack yellow on red,lang,0,1.0
+4,11,45,0.98175,0.02222,1,0,pick green cube,pick green cube,pick green cube,lang,0,1.0
+4,11,112,0.64485,0.01639,1,0,stack green on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+4,12,27,0.8755,0.01384,1,0,stack blue on red,stack blue on red,stack blue on red,lang,0,1.0
+4,12,81,0.76125,0.00868,1,0,stack yellow on blue,stack yellow on blue,stack yellow on blue,lang,0,1.0
+4,13,23,0.67104,0.01269,1,0,stack green on blue,stack green on blue,stack green on blue,lang,0,1.0
+4,13,125,0.78466,0.06171,1,1,pick green cube,pick green cube,pick green cube,lang,0,1.0
+4,14,127,0.17565,0.08517,0,1,stack red on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+4,14,179,0.17397,0.06872,0,1,stack red on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+4,15,28,0.6941,0.00893,1,0,stack yellow on red,stack yellow on red,stack yellow on red,lang,0,1.0
+4,15,112,0.69607,0.05546,1,0,stack green on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+4,15,160,1.13132,0.05422,1,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+4,16,109,0.98915,0.02132,1,0,stack yellow on green,pick green cube,pick green cube,lang,0,1.0
+4,16,157,0.32925,0.1996,0,1,pick green cube,pick green cube,pick green cube,lang,0,1.0
+4,17,24,0.88171,0.01723,1,0,stack green on yellow,stack green on yellow,stack green on yellow,lang,0,1.0
+4,17,48,1.27147,0.02825,1,0,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+4,17,77,1.42404,0.00806,1,0,stack blue on green,stack blue on green,stack blue on green,lang,0,1.0
+4,18,24,0.78766,0.00675,1,0,stack yellow on red,stack yellow on red,stack yellow on red,lang,0,1.0
+4,18,99,0.66764,0.01558,1,0,stack green on yellow,stack green on yellow,stack green on yellow,lang,0,1.0
+4,19,78,0.92928,0.00745,1,0,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+4,19,146,0.61034,0.07149,0,1,pick blue cube,pick yellow cube,pick yellow cube,lang,0,1.0
+5,1,51,0.19183,0.07077,0,1,stack yellow on blue,stack yellow on blue,stack yellow on blue,lang,0,1.0
+5,1,114,1.2122,0.04363,1,0,stack green on yellow,pick yellow cube,pick yellow cube,lang,0,1.0
+5,1,140,1.22027,0.01019,1,0,stack yellow on blue,stack yellow on blue,stack yellow on blue,lang,0,1.0
+5,1,167,1.22857,0.01347,1,0,pick yellow cube,pick green cube,pick green cube,lang,0,1.0
+5,2,108,0.90989,0.01896,1,0,stack blue on green,pick green cube,pick green cube,lang,0,1.0
+5,3,102,0.21249,0.0606,0,1,stack green on yellow,stack green on yellow,stack green on yellow,lang,0,1.0
+5,3,150,0.73082,0.09271,1,1,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+5,3,168,1.13996,0.0276,1,0,stack yellow on blue,stack yellow on blue,stack yellow on blue,lang,0,1.0
+5,4,124,0.86386,0.06298,1,1,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,4,172,0.23708,0.23526,0,1,stack green on red,pick green cube,pick green cube,lang,0,1.0
+5,6,113,0.65781,0.01096,1,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+5,6,161,1.1808,0.02088,1,0,stack blue on red,pick red cube,pick red cube,lang,0,1.0
+5,7,22,0.70357,0.00545,1,0,stack red on yellow,stack red on yellow,stack red on yellow,lang,0,1.0
+5,7,109,0.32832,0.10091,0,1,stack green on red,pick green cube,pick green cube,lang,0,1.0
+5,8,95,0.99039,0.00653,1,0,stack green on blue,stack green on blue,stack green on blue,lang,0,1.0
+5,8,147,0.92459,0.01268,1,0,stack green on blue,pick green cube,pick green cube,lang,0,1.0
+5,9,94,0.82142,0.00736,1,0,stack green on blue,stack green on blue,stack green on blue,lang,0,1.0
+5,10,113,0.82604,0.01159,1,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+5,10,161,0.23975,0.4849,0,1,stack red on yellow,pick red cube,pick red cube,lang,0,1.0
+5,11,120,1.33507,0.01785,1,0,stack yellow on blue,pick blue cube,pick blue cube,lang,0,1.0
+5,13,147,1.52094,0.025,1,0,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+5,15,114,0.36797,0.13086,0,1,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+5,16,53,0.99279,0.0182,1,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+5,17,116,0.81821,0.02134,1,0,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+5,17,164,1.29537,0.07257,1,1,stack yellow on blue,pick blue cube,pick blue cube,lang,0,1.0
+5,18,76,1.01756,0.06823,1,1,pick green cube,stack yellow on green,stack yellow on green,lang,0,1.0
+5,19,112,0.21442,0.06793,0,1,stack yellow on blue,stack yellow on blue,stack yellow on blue,lang,0,1.0

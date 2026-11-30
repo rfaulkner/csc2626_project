@@ -1,0 +1,26 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,3,8,0.28182,0.03252,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+1,7,0,0.37154,0.00455,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+1,11,4,0.34648,0.03164,0,0,pick green cube,pick green cube,pick green cube,lang,0,1.0
+1,15,20,0.41928,0.00483,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+1,19,16,0.22937,0.01121,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+2,3,0,0.22733,0.04412,0,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+2,7,8,0.26874,0.00936,0,0,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+2,11,0,0.37748,0.0143,0,0,pick green cube,pick green cube,pick green cube,lang,0,1.0
+2,15,16,0.22411,0.01483,0,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+2,19,12,0.32699,0.00708,0,0,pick green cube,pick green cube,pick green cube,lang,0,1.0
+3,3,4,0.3045,0.01809,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+3,7,23,1.69346,0.0079,1,0,put green in red bin,put green in red bin,put green in red bin,lang,0,1.0
+3,11,4,0.27857,0.02697,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+3,15,35,0.68094,0.01285,0,0,put red in green bin,put red in blue bin,put red in blue bin,lang,0,1.0
+3,19,0,0.29695,0.01986,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,3,0,0.26193,0.03917,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,7,19,1.23354,0.00759,1,0,put green in blue bin,put green in green bin,put green in green bin,lang,0,1.0
+4,11,16,0.26443,0.00631,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+4,15,0,0.31464,0.0054,0,0,pick red cube,put red in green bin,put red in green bin,lang,0,1.0
+4,19,8,0.2251,0.03186,0,0,pick green cube,pick green cube,pick green cube,lang,0,1.0
+5,3,8,0.31948,0.00545,0,0,pick blue cube,pick blue cube,pick blue cube,lang,0,1.0
+5,7,0,0.41683,0.02073,0,0,pick yellow cube,pick yellow cube,pick yellow cube,lang,0,1.0
+5,11,0,0.27345,0.02392,0,0,pick red cube,pick red cube,pick red cube,lang,0,1.0
+5,15,46,0.2313,0.00809,0,0,put red in green bin,put red in green bin,put red in green bin,lang,0,1.0
+5,19,0,0.26421,0.02462,0,0,pick green cube,pick green cube,pick green cube,lang,0,1.0

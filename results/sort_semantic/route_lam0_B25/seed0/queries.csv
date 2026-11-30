@@ -1,0 +1,24 @@
+round,episode,step,u_h,u_l,gate_h,gate_l,z_learner,z_true,z_answer,action,k_steps,cost
+1,3,46,1.23446,0.00807,1,0,put green in green bin,pick green cube,pick green cube,switch,0,1.0
+1,7,23,2.00329,0.00734,1,0,put red in green bin,put red in red bin,put red in red bin,switch,0,1.0
+1,11,24,1.21523,0.00731,1,0,put green in blue bin,put green in blue bin,put green in blue bin,confirm,0,1.0
+1,15,19,1.39241,0.00602,1,0,put green in red bin,put green in blue bin,put green in blue bin,switch,0,1.0
+1,19,64,1.61893,0.00754,1,0,pick red cube,pick red cube,pick red cube,confirm,0,1.0
+2,3,17,1.57565,0.01141,1,0,put red in blue bin,put red in blue bin,put red in blue bin,confirm,0,1.0
+2,7,49,0.43566,0.11396,0,1,pick yellow cube,pick red cube,pick red cube,switch,0,1.0
+2,11,23,1.17458,0.00822,1,0,put yellow in blue bin,put yellow in blue bin,put yellow in blue bin,confirm,0,1.0
+2,15,23,1.4007,0.00675,1,0,put yellow in green bin,put yellow in green bin,put yellow in green bin,confirm,0,1.0
+2,19,97,1.3978,0.00517,1,0,put yellow in green bin,put yellow in green bin,put yellow in green bin,confirm,0,1.0
+3,3,28,1.32998,0.00649,1,0,put green in blue bin,put green in green bin,put green in green bin,switch,0,1.0
+3,7,22,1.55163,0.00755,1,0,put yellow in green bin,put yellow in red bin,put yellow in red bin,switch,0,1.0
+3,12,79,1.81843,0.01146,1,0,put yellow in red bin,pick red cube,pick red cube,switch,0,1.0
+3,16,24,1.34474,0.00636,1,0,put green in blue bin,put green in blue bin,put green in blue bin,confirm,0,1.0
+3,19,44,1.18488,0.00435,1,0,put yellow in blue bin,put yellow in green bin,put yellow in green bin,switch,0,1.0
+4,3,83,1.53113,0.00671,1,0,put red in green bin,put red in green bin,put red in green bin,confirm,0,1.0
+4,7,22,1.52636,0.00763,1,0,put green in blue bin,put green in red bin,put green in red bin,switch,0,1.0
+4,11,0,0.33999,0.08519,0,1,pick yellow cube,pick yellow cube,pick yellow cube,escalate,23,2.0
+5,4,22,1.22598,0.0126,1,0,put yellow in red bin,put yellow in red bin,put yellow in red bin,confirm,0,1.0
+5,7,24,1.40427,0.0058,1,0,put green in green bin,put green in green bin,put green in green bin,confirm,0,1.0
+5,11,79,1.40397,0.00685,1,0,put blue in green bin,put blue in red bin,put blue in red bin,switch,0,1.0
+5,15,20,1.27442,0.00903,1,0,put yellow in red bin,put yellow in green bin,put yellow in green bin,switch,0,1.0
+5,19,122,1.668,0.10827,1,1,pick yellow cube,pick yellow cube,pick yellow cube,confirm,0,1.0
