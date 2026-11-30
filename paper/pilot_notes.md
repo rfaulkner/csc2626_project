@@ -514,3 +514,36 @@ Final success, p = 0 / 0.1 / 0.2 / 0.3:
   toward the true subgoal. LANG loses 0.06-0.09 (p≥0.11).
 - sort/exec: noise turns ROUTE's escalations into wrong switches (escalate share 0.90 -> 0.50 at
   B=300), and ROUTE falls to 0.50 (-0.13 vs p=0, p=0.013).
+
+## Final noisy-oracle sweep (final code, Ryan's v2 checkpoints)
+
+Job 7410936, `slurm/fir/30_noisy_oracle.sh` from snapshot 88a42c8 (f19aadd plus the script and
+Ryan's 15-demo `data/demos_sort_exec.pt`). Checkpoints: Ryan's `bc_checkpoints_v2` (20 dirs,
+tau_h = max(q0.75, 0.4), tau_l = q0.95). LANG and ROUTE at lambda 0, B=100 and B=300,
+p in {0.1, 0.2, 0.3}, 5 seeds, into `/scratch/dyyjkd/csc2626/results_final_noise`. All 240 runs
+finished 5 rounds. BC is the round-0 evaluation stored with each checkpoint
+(`eval0_n100_v2.json`). p=0 comes from Ryan's main sweep and is not in this table yet
+(`sweeps/analyze_final_noise.py --p0_root <his results>` adds it).
+
+Final success, p = 0.1 / 0.2 / 0.3, and p=0.3 minus BC (paired t-test over seeds):
+
+| Variant | B | BC | LANG | LANG p=0.3 - BC | ROUTE | ROUTE p=0.3 - BC | ROUTE escalate share (p=0.1 / 0.3) |
+|---|---|---|---|---|---|---|---|
+| stack/semantic | 100 | 0.52 | .54 / .51 / .55 | +0.04 (p=0.41) | .49 / .54 / .51 | -0.01 (p=0.89) | 0.12 / 0.07 |
+| stack/semantic | 300 | 0.52 | .57 / .55 / .51 | -0.01 (p=0.75) | .51 / .48 / .40 | -0.11 (p=0.048) | 0.08 / 0.04 |
+| sort/semantic | 100 | 0.51 | .67 / .63 / .58 | +0.07 (p=0.050) | .56 / .56 / .57 | +0.07 (p=0.22) | 0.20 / 0.18 |
+| sort/semantic | 300 | 0.51 | .76 / .71 / .61 | +0.10 (p=0.092) | .71 / .59 / .50 | -0.01 (p=0.89) | 0.16 / 0.11 |
+| stack/exec | 100 | 0.35 | .58 / .52 / .54 | +0.18 (p=0.023) | .60 / .55 / .58 | +0.23 (p=0.024) | 0.37 / 0.23 |
+| stack/exec | 300 | 0.35 | .55 / .51 / .52 | +0.17 (p=0.019) | .59 / .54 / .48 | +0.13 (p=0.10) | 0.27 / 0.17 |
+| sort/exec | 100 | 0.60 | .53 / .49 / .43 | -0.17 (p=0.001) | .64 / .71 / .56 | -0.04 (p=0.43) | 0.57 / 0.45 |
+| sort/exec | 300 | 0.60 | .52 / .49 / .36 | -0.24 (p=0.004) | .67 / .53 / .47 | -0.13 (p=0.010) | 0.46 / 0.32 |
+
+- More noise lowers LANG on sort/semantic, and more so at B=300 (0.76 to 0.61 from p=0.1 to
+  p=0.3, paired p=0.008). ROUTE drops further there (0.71 to 0.50, p=0.006).
+- sort/exec: noisy language answers push LANG below BC at every noise level (0.53 at p=0.1,
+  0.36 at p=0.3 and B=300). The instruction order is fixed in this variant, so the learner's
+  subgoal is usually right and a wrong answer can only hurt. Sticky LANG then holds the wrong
+  subgoal for up to 45 steps.
+- stack/exec: both channels stay well above BC at every noise level (0.48-0.60 vs 0.35).
+- As in the pilot, noise lowers ROUTE's escalate share (wrong answers that differ from the
+  learner's subgoal become switches).
