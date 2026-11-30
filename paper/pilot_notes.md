@@ -455,7 +455,7 @@ variants every q0.75 threshold is already above 0.4, so the floor changes nothin
 | | | q75, floor, paced | 0.74 / 0.65 | 0.66 / 0.68 | 0.63 / 0.63 |
 
 - Pacing spreads the queries. LANG now queries 13-20 of the 20 episodes in a round (3-5 without
-  pacing) and spends 92-100% of the budget.
+  pacing). It spends 91-100% of B=100 and 76-100% of B=300.
 - On the semantic variants the lower quantile is what makes LANG work. sort/semantic: LANG 0.70
   at B=100 (p=0.03 vs BC) and 0.78 at B=300 (p=0.003). stack/semantic: 0.63 at B=300 (p=0.09).
   With q95 and pacing they stay at 0.49-0.59.
@@ -466,12 +466,12 @@ variants every q0.75 threshold is already above 0.4, so the floor changes nothin
   entropy. On the exec variants 95% of calibration decisions sit below 0.35, so q0.75 lands at
   about 0.30 and the u_h gate fires at random among confident decisions. On stack/exec only 13%
   of LANG queries then hit a wrong subgoal (38% at q95), and LANG drops to 0.53. A floor of 0.4
-  restores it (0.65 / 0.65) and cuts the exec fire rate from 27-29% to 5-20%. The current
+  restores it (0.65 / 0.65) and cuts the exec fire rate from 26-29% to 5-20%. The current
   min_tau_h=0.05 is below the floor and has no effect.
 - stack/exec: every channel helps by about the same amount (LANG - ACT: +0.02, p=0.49 at B=100;
   -0.03, p=0.50 at B=300).
-- sort/exec at bin_tol 0.010: no channel beats BC, and ACT and ROUTE fall below it (ACT -0.06 to
-  -0.10). 85% of ACT takeovers are on pick subgoals, because u_l peaks while grasping, but the
+- sort/exec at bin_tol 0.010: no channel beats BC, and ACT and ROUTE fall below it (ACT -0.04 to
+  -0.10, ROUTE -0.06 to -0.11). 85% of ACT takeovers are on pick subgoals, because u_l peaks while grasping, but the
   failures at this tolerance are placement misses. More expert pick data does not fix them.
 - ROUTE follows LANG on the semantic variants (within 0.03, except stack/semantic B=300: -0.10,
   p=0.25). It does not beat the best single channel on any variant.
