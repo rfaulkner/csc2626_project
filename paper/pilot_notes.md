@@ -586,3 +586,23 @@ Final success at lambda 0, LANG / ACT / ROUTE, BC in the second column. LANG - A
 - ROUTE never beats the better single channel, but it stays within 0.10 of it at B=100 (largest
   gap: sort/semantic, 0.67 vs 0.77) and within 0.07 at B=300. The wrong single channel costs
   up to 0.25 at B=100 (ACT on sort/semantic) and 0.32 at B=300.
+
+### BC failure attribution (final checkpoints, round-0 evaluation, mean over 5 seeds)
+
+Share of failed episodes labeled semantic under each rule (seed range in parentheses), next to
+the LANG - ACT gap at B=100 from the table above:
+
+| Variant | BC failures | Threshold rule (35%) | Root cause | Language-fixable (counterfactual) | LANG - ACT, B=100 |
+|---|---|---|---|---|---|
+| sort/semantic | 0.49 | 0.95 (0.93-1.00) | 0.95 (0.94-0.98) | 0.95 (0.92-0.98) | +0.25 |
+| stack/semantic | 0.48 | 0.82 (0.76-0.88) | 0.37 (0.22-0.47) | 0.67 (0.56-0.75) | +0.16 |
+| stack/exec | 0.65 | 0.48 (0.38-0.52) | 0.00 | 0.56 (0.51-0.66) | -0.04 |
+| sort/exec | 0.40 | 0.42 (0.30-0.55) | 0.00 | 0.18 (0.09-0.30) | -0.20 |
+
+- The language-fixable share orders the four variants exactly as the LANG - ACT gap does
+  (4 points, so only a rank agreement, not a test). The root-cause label ties the two exec
+  variants at 0, and the threshold rule ranks stack/semantic above stack/exec by much less.
+- On stack/exec, oracle subgoals alone would fix 56% of BC failures even though the root cause
+  is never semantic. After a drop the learner keeps its stale subgoal, and the oracle points it
+  back to the right step. This fits LANG matching ACT there.
+- On sort/exec only 18% are language-fixable, and ACT wins by 0.20.

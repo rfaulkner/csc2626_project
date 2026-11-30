@@ -89,7 +89,8 @@ The two labels answer different questions.
 The root cause says where the episode first went wrong, while the counterfactual says which channel could repair it.
 They disagree in a predictable case: after an execution error such as a drop, the learner keeps its stale previous subgoal and the oracle can recover from it.
 We also report the threshold rule used in earlier iterations (an episode is semantic if at least 35\% of its decisions disagree with the oracle) for comparison.
-That rule counts the wrong decisions that follow a drop as semantic. On the execution-heavy variants it labels TODO\% of BC failures semantic even though the instruction order is fixed.
+That rule counts the wrong decisions that follow a drop as semantic.
+On the execution-heavy variants it labels 42 to 48\% of BC failures semantic even though the instruction order is fixed, while the root-cause label finds none.
 
 \paragraph{Ablations and controls.}
 \textsc{Act+Label} answers a takeover and also reveals $z^*_t$, which trains both levels.
@@ -116,7 +117,7 @@ We train this variant on only 15 demonstrations, so many interactive episodes st
 BC then reaches a success rate of 0.60 (95\% CI 0.56 to 0.64), which leaves room for the interactive channels.
 
 \paragraph{Protocol.}
-Each run trains BC on 50 demonstrations and then performs $R = 5$ rounds of $M = 20$ interactive episodes.
+Each run starts from the BC policy of its seed and then performs $R = 5$ rounds of $M = 20$ interactive episodes.
 We evaluate on 50 episodes after intermediate rounds and on 100 episodes after the final round, with fixed evaluation seeds shared by all conditions.
 The main comparison uses $B = 100$ with $\lambda \in \{0, 0.05, 0.1, 0.2\}$.
 With $\lambda = 0$ the channels are matched on query count, and with $\lambda > 0$ on total supervisor cost.
