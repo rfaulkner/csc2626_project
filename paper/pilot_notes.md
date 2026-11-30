@@ -478,3 +478,39 @@ variants every q0.75 threshold is already above 0.4, so the floor changes nothin
 
 Suggested final gate: tau_h = max(q0.75, 0.4), tau_l = q0.95, pacing within each round
 (Ryan's budget-aware gate), and B=300 next to B=100.
+
+### Noisy oracle under the suggested gate
+
+Job 7224079 (`sweeps/noise3.sh`, analysis `sweeps/analyze_noise3.py`). Same gate and pacing as
+above (tau_h = max(q0.75, 0.4), tau_l = q0.95), lambda 0, 5 seeds. With probability p the oracle
+returns a uniformly random wrong subgoal. p=0 is the gate pilot run. ACT does not use the
+language oracle, so its noise-free value is the reference. Preliminary: sticky LANG (Ryan) will
+change how long a wrong answer stays active.
+
+Final success, p = 0 / 0.1 / 0.2 / 0.3:
+
+| Variant | B | BC | ACT | LANG | ROUTE | ROUTE escalate share (p=0 / 0.3) |
+|---|---|---|---|---|---|---|
+| stack/semantic | 100 | 0.54 | 0.41 | .55 / .52 / .52 / .54 | .56 / .49 / .52 / .49 | 0.20 / 0.12 |
+| stack/semantic | 300 | 0.54 | 0.36 | .63 / .55 / .50 / **.41** | .53 / .47 / .44 / .45 | 0.10 / 0.05 |
+| sort/semantic | 100 | 0.50 | 0.52 | .70 / .69 / .67 / .62 | .67 / .66 / .61 / .54 | 0.26 / 0.17 |
+| sort/semantic | 300 | 0.50 | 0.54 | .78 / .72 / .60 / **.54** | .77 / .73 / .61 / .57 | 0.16 / 0.09 |
+| stack/exec | 100 | 0.33 | 0.62 | .65 / .60 / .60 / .56 | .62 / .59 / .62 / .62 | 0.45 / 0.27 |
+| stack/exec | 300 | 0.33 | 0.68 | .65 / .63 / .54 / .59 | .56 / .59 / .60 / .60 | 0.38 / 0.18 |
+| sort/exec | 100 | 0.72 | 0.66 | .74 / .75 / .68 / .69 | .63 / .66 / .63 / .66 | 0.98 / 0.60 |
+| sort/exec | 300 | 0.72 | 0.68 | .65 / .68 / .63 / .60 | .63 / .59 / .55 / .50 | 0.90 / 0.50 |
+
+- Noise removes the language gain on the semantic variants, and more budget makes it worse.
+  At B=300 and p=0.3, LANG falls by 0.22 on stack/semantic (paired p<0.001, now 0.14 below BC,
+  p=0.011) and by 0.24 on sort/semantic (p=0.005, back to ACT's 0.54). At B=100 the same noise
+  costs at most 0.07 (p≥0.11), because fewer wrong labels enter D_h.
+- p=0.1 keeps most of the gain (sort/semantic 0.72 at B=300). LANG stays above ACT up to p=0.2 on
+  both semantic variants (B=300: 0.50 vs 0.36 and 0.60 vs 0.54).
+- ROUTE is not more robust than LANG on the semantic variants. It loses about as much (sort/semantic
+  B=300: -0.20, p=0.022), since a wrong answer that differs from the learner's subgoal triggers
+  the same harmful switch.
+- On stack/exec ROUTE is the most robust channel (0.60-0.62 at every p). A wrong answer there
+  mostly costs an escalation (escalate share 0.45 -> 0.27 at B=100), and the expert still drives
+  toward the true subgoal. LANG loses 0.06-0.09 (p≥0.11).
+- sort/exec: noise turns ROUTE's escalations into wrong switches (escalate share 0.90 -> 0.50 at
+  B=300), and ROUTE falls to 0.50 (-0.13 vs p=0, p=0.013).
