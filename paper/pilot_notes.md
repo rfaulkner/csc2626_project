@@ -547,3 +547,42 @@ Final success, p = 0.1 / 0.2 / 0.3, and p=0.3 minus BC (paired t-test over seeds
 - stack/exec: both channels stay well above BC at every noise level (0.48-0.60 vs 0.35).
 - As in the pilot, noise lowers ROUTE's escalate share (wrong answers that differ from the
   learner's subgoal become switches).
+
+### With p=0 from Ryan's main sweep (e9b2044)
+
+`sweeps/analyze_final_noise.py --p0_root /scratch/dyyjkd/csc2626/results_ryan_final`.
+LANG at p = 0 / 0.3, and the paired change:
+
+| Variant | B=100 | B=300 |
+|---|---|---|
+| stack/semantic | 0.58 / 0.55 (-0.02, p=0.49) | 0.58 / 0.51 (-0.07, p=0.10) |
+| sort/semantic | 0.77 / 0.58 (-0.20, p<0.001) | 0.85 / 0.61 (-0.25, p=0.001) |
+| stack/exec | 0.58 / 0.54 (-0.04, p=0.24) | 0.62 / 0.52 (-0.10, p=0.09) |
+| sort/exec | 0.57 / 0.43 (-0.14, p=0.004) | 0.59 / 0.36 (-0.23, p=0.010) |
+
+- On sort/semantic, 30% wrong answers shrink LANG's lead over ACT from 0.25 to 0.06 at B=100
+  (ACT 0.52) and from 0.32 to 0.07 at B=300 (ACT 0.54).
+- ROUTE loses as much or more: sort/semantic B=300 0.80 to 0.50 (p<0.001), sort/exec B=300 0.75
+  to 0.47 (p<0.001). Its escalate share on sort/exec falls from 0.71 to 0.45 (B=100) and from
+  0.62 to 0.32 (B=300).
+
+## Final main sweep (Ryan, e9b2044)
+
+598 of 600 runs (missing: stack/semantic ROUTE B=300 seed 0, stack/exec RANDOM_ACT B=25 seed 1).
+Extracted to `/scratch/dyyjkd/csc2626/results_ryan_final`. Chart:
+`sweeps/plot_channel_bars.py --root <that dir> --tag final --budget 100` (also 300, 25).
+Final success at lambda 0, LANG / ACT / ROUTE, BC in the second column. LANG - ACT with paired p.
+
+| Variant | BC | B=25 | B=100 | B=300 | LANG - ACT at B=100 | at B=300 |
+|---|---|---|---|---|---|---|
+| stack/semantic | 0.52 | .53 / .44 / .52 | .58 / .42 / .55 | .58 / .37 / .54 | +0.16 (p=0.025) | +0.23 (p<0.001) |
+| sort/semantic | 0.51 | .58 / .52 / .50 | .77 / .52 / .67 | .85 / .54 / .80 | +0.25 (p<0.001) | +0.32 (p=0.001) |
+| stack/exec | 0.35 | .51 / .46 / .50 | .58 / .61 / .57 | .62 / .63 / .56 | -0.04 (p=0.15) | -0.01 (p=0.92) |
+| sort/exec | 0.60 | .60 / .74 / .67 | .57 / .77 / .69 | .59 / .80 / .75 | -0.20 (p=0.003) | -0.20 (p=0.003) |
+
+- The winner follows the failure type. LANG wins on both semantic variants, and ACT stays at
+  or below BC there. ACT wins on sort/exec, where LANG does not improve on BC. On stack/exec all
+  three channels lift BC from 0.35 to about 0.6.
+- ROUTE never beats the better single channel, but it stays within 0.10 of it at B=100 (largest
+  gap: sort/semantic, 0.67 vs 0.77) and within 0.07 at B=300. The wrong single channel costs
+  up to 0.25 at B=100 (ACT on sort/semantic) and 0.32 at B=300.
