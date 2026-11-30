@@ -4,7 +4,7 @@
 #SBATCH --output=slurm/output/%A_%a_%x.out
 #SBATCH --error=slurm/output/%A_%a_%x.err
 #SBATCH --array=0-19
-#SBATCH --time=04:30:00
+#SBATCH --time=05:00:00
 #SBATCH --nodes=1
 #SBATCH --gres=gpu:l40s:1
 #SBATCH --ntasks-per-node=1

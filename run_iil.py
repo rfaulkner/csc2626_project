@@ -100,18 +100,19 @@ def expert_takeover(
 ) -> Takeover:
     """Let the scripted expert drive toward `z_star` for at most `k_budget` steps.
 
-    Queries `u.oracle_subgoal()` at every step so recovery actions (e.g., re-picking
-    a dropped cube) are labeled with their true subgoal instead of a frozen `z_star`.
+    Keeps `z_star` fixed for the takeover so pick takeovers label the full grasp +
+    lift trajectory up to `is_picked` (whereas `oracle_subgoal()` flips as soon as
+    `held == color`), and place takeovers keep `_act_place`'s settle-retract guard.
     Stops early when `z_star` is achieved, the task succeeds, or the episode ends.
     """
     u = env.unwrapped
     act_expert.reset()
+    z_idx = agent.subgoal_to_idx[z_star]
     tk = Takeover(obs=obs, steps=steps, k_steps=0, subgoal_done=False, episode_done=False)
     while tk.k_steps < k_budget and tk.steps < max_steps:
-        z_cur, _ = u.oracle_subgoal()
-        a_star = act_expert.act(env, z_cur)
+        a_star = act_expert.act(env, z_star)
         tk.states.append(tk.obs[0].float().cpu())
-        tk.z_idxs.append(agent.subgoal_to_idx[z_cur])
+        tk.z_idxs.append(z_idx)
         tk.actions.append(a_star)
         tk.obs, _, term, trunc, info = env.step(a_star)
         tk.steps += 1
