@@ -52,6 +52,7 @@ ENV_SYMS = _load_pure_symbols(
         "DRAWER_VOCAB",
         "NONE_SUBGOAL",
         "TASK_IDS",
+        "get_max_steps",
         "resolve_clear_stack_subgoal",
         "resolve_drawer_organize_subgoal",
     },
@@ -82,10 +83,12 @@ class ComplexTasksLogicTest(unittest.TestCase):
             "models.py",
             "attribution.py",
             "collect_demos.py",
+            "gate.py",
             "train_bc.py",
             "run_iil.py",
             "plot_results.py",
             "tools/check_slot_gate.py",
+            "tools/gate_scores.py",
         ):
             py_compile.compile(os.path.join(REPO_ROOT, rel), doraise=True)
 
@@ -268,6 +271,57 @@ class ComplexTasksLogicTest(unittest.TestCase):
         # Panda qpos(9) + qvel(9) + tcp_pose(7) = 25 + 10 * num_slots + extra_state_dim.
         self.assertEqual(25 + 10 * 4 + 0, 65)   # stack, sort, clear_stack
         self.assertEqual(25 + 10 * 8 + 2, 107)  # drawer
+
+    def test_clear_stack_s1_wobble_does_not_teardown_tower(self):
+        resolve = ENV_SYMS["resolve_clear_stack_subgoal"]
+        order = ("blue", "green", "yellow")
+        # Simulate yellow settling on green while green momentarily fails is_static
+        # (so strict is_on(green, blue) is False, but supported check is True).
+        z_bad, _, st_bad = resolve(
+            order,
+            held=None,
+            is_on_fn=lambda a, b: False,
+            blocker_above_fn=lambda base, ignore=None: (
+                "yellow" if base == "green" and "yellow" not in (ignore or set()) else None
+            ),
+            count_blockers_fn=lambda base, ignore=None: (
+                1 if base == "green" and "yellow" not in (ignore or set()) else 0
+            ),
+            is_s1_on_fn=lambda a, b: (a, b) == ("green", "blue"),
+        )
+        self.assertEqual(z_bad, "pick yellow cube")
+        self.assertEqual(st_bad, 8)
+        # Once yellow itself satisfies is_on(yellow, green), stage reaches 10 even if
+        # strict is_on(green, blue) momentarily flickers.
+        z_done, _, st_done = resolve(
+            order,
+            held=None,
+            is_on_fn=lambda a, b: (a, b) == ("yellow", "green"),
+            blocker_above_fn=lambda base, ignore=None: None,
+            count_blockers_fn=lambda base, ignore=None: 0,
+            is_s1_on_fn=lambda a, b: (a, b) == ("green", "blue"),
+        )
+        self.assertEqual((z_done, st_done), ("stack yellow on green", 10))
+
+    def test_get_max_steps_fallback(self):
+        get_max_steps = ENV_SYMS["get_max_steps"]
+
+        class _Spec:
+            def __init__(self, m):
+                self.max_episode_steps = m
+
+        class _Unwrapped:
+            MAX_EPISODE_STEPS = 380
+
+        class _Env:
+            def __init__(self, spec_steps, limit=None):
+                self.spec = _Spec(spec_steps)
+                self._max_episode_steps = limit
+                self.unwrapped = _Unwrapped()
+
+        self.assertEqual(get_max_steps(_Env(None, None)), 380)
+        self.assertEqual(get_max_steps(_Env(None, 340)), 340)
+        self.assertEqual(get_max_steps(_Env(220, 380)), 220)
 
 
 if __name__ == "__main__":

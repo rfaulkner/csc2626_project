@@ -17,7 +17,7 @@ source slurm/fir/common.sh
 
 python - <<'EOF'
 import numpy as np
-from envs import make_env
+from envs import get_max_steps, make_env
 from expert import ScriptedPickPlaceExpert
 
 for task, expected_dim in (("clear_stack", 65), ("drawer", 107)):
@@ -41,7 +41,7 @@ for task, expected_dim in (("clear_stack", 65), ("drawer", 107)):
 
         # Scripted expert reliability check over 10 episodes.
         wins, lens = 0, []
-        max_steps = env.spec.max_episode_steps or 340
+        max_steps = get_max_steps(env)
         for ep in range(10):
             obs, _ = env.reset(seed=100 + ep)
             expert.reset()

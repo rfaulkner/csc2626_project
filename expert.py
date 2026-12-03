@@ -118,16 +118,21 @@ class ScriptedPickPlaceExpert:
 
         if self._close_hold > 0:
             self._close_hold -= 1
-            if self._close_hold == 0 and finger_q < 0.005:
+            if self._close_hold == 0 and held != color:
                 self._open_hold = 6
                 return self._pd(cube_p + np.array([0.0, 0.0, 0.06]), tcp, 1.0)
             return self._pd(cube_p, tcp, -1.0)
 
         xy_err = float(np.linalg.norm(tcp[:2] - cube_p[:2]))
         if xy_err > 0.012:
-            if tcp[2] < clear_z - 0.02:
-                return self._pd(np.array([tcp[0], tcp[1], clear_z]), tcp, 1.0)
-            return self._pd(np.array([cube_p[0], cube_p[1], clear_z]), tcp, 1.0)
+            if xy_err > 0.035:
+                if tcp[2] < clear_z - 0.02:
+                    return self._pd(np.array([tcp[0], tcp[1], clear_z]), tcp, 1.0)
+                return self._pd(np.array([cube_p[0], cube_p[1], clear_z]), tcp, 1.0)
+            local_z = float(cube_p[2]) + 0.050
+            if tcp[2] < local_z - 0.015:
+                return self._pd(np.array([tcp[0], tcp[1], local_z]), tcp, 1.0)
+            return self._pd(np.array([cube_p[0], cube_p[1], max(float(tcp[2]), local_z)]), tcp, 1.0)
 
         z_err = abs(float(tcp[2] - cube_p[2]))
         if z_err > 0.006:
@@ -162,9 +167,14 @@ class ScriptedPickPlaceExpert:
         transit_z = max(0.17, float(goal_tcp[2]) + 0.075)
 
         if xy_to_goal > tol:
-            if tcp[2] < transit_z - 0.025:
-                return self._pd(np.array([tcp[0], tcp[1], transit_z]), tcp, -1.0)
-            return self._pd(np.array([goal_tcp[0], goal_tcp[1], transit_z]), tcp, -1.0)
+            if xy_to_goal > 0.035:
+                if tcp[2] < transit_z - 0.025:
+                    return self._pd(np.array([tcp[0], tcp[1], transit_z]), tcp, -1.0)
+                return self._pd(np.array([goal_tcp[0], goal_tcp[1], transit_z]), tcp, -1.0)
+            local_z = float(goal_tcp[2]) + 0.030
+            if tcp[2] < local_z - 0.010:
+                return self._pd(np.array([tcp[0], tcp[1], local_z]), tcp, -1.0)
+            return self._pd(np.array([goal_tcp[0], goal_tcp[1], max(float(tcp[2]), local_z)]), tcp, -1.0)
 
         if src_p[2] > goal_xyz[2] + 0.005:
             return self._pd(goal_tcp, tcp, -1.0)

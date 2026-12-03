@@ -8,7 +8,7 @@ import os
 import numpy as np
 import torch
 
-from envs import NONE_SUBGOAL, TASK_IDS, VARIANTS, make_env
+from envs import NONE_SUBGOAL, TASK_IDS, VARIANTS, get_max_steps, make_env
 from expert import ScriptedPickPlaceExpert
 
 
@@ -45,7 +45,7 @@ def collect_demonstrations(
     z_to_idx = {z: i for i, z in enumerate(vocab)}
     none_idx = len(vocab)
     expert = ScriptedPickPlaceExpert()
-    max_steps = env.spec.max_episode_steps or 220
+    max_steps = get_max_steps(env)
 
     dh_states, dh_instrs, dh_prev, dh_target = [], [], [], []
     dl_states, dl_z, dl_chunks = [], [], []

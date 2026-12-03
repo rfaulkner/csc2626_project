@@ -82,6 +82,7 @@ class _MultiCubeBaseEnv(BaseEnv):
     slot_names: tuple[str, ...] = COLORS
     extra_state_dim: int = 0
     max_clauses: int = 2
+    MAX_EPISODE_STEPS: int = 220
     EXEC_HALF_SIZE: float = 0.016
     EXEC_QPOS_NOISE: float = 0.05
     EXEC_YAW_LIM: float = 0.35
@@ -561,6 +562,7 @@ def resolve_clear_stack_subgoal(
     is_on_fn,
     blocker_above_fn,
     count_blockers_fn=None,
+    is_s1_on_fn=None,
 ) -> tuple[str, str, int]:
     """Pure Markovian planner for ClearAndStack-v0.
 
@@ -569,7 +571,7 @@ def resolve_clear_stack_subgoal(
     active once a blocker is lifted off its base cube.
     """
     c0, c1, c2 = order
-    s1 = bool(is_on_fn(c1, c0))
+    s1 = bool((is_s1_on_fn or is_on_fn)(c1, c0))
     if not s1:
         b0 = blocker_above_fn(c0, ignore={c1})
         b1 = blocker_above_fn(c1, ignore=set())
@@ -614,7 +616,7 @@ def resolve_clear_stack_subgoal(
     return f"stack {c2} on {c1}", f"stack {c2} on {c1}", 10
 
 
-@register_env("ClearAndStack-v0", max_episode_steps=340)
+@register_env("ClearAndStack-v0", max_episode_steps=380)
 class ClearAndStackEnv(_MultiCubeBaseEnv):
     """Unstack buried blocker cubes if needed, then build a 3-cube stack.
 
@@ -623,6 +625,7 @@ class ClearAndStackEnv(_MultiCubeBaseEnv):
     """
 
     vocab = CLEAR_STACK_VOCAB
+    MAX_EPISODE_STEPS: int = 380
     CLEAR_SPOTS: tuple[tuple[float, float], ...] = (
         (-0.04, -0.20),
         (-0.04, 0.20),
@@ -634,6 +637,14 @@ class ClearAndStackEnv(_MultiCubeBaseEnv):
         self.order: tuple[str, str, str] = ("green", "red", "blue")
         self.init_stacks: list[tuple[str, str]] = [("green", "yellow")]
         super().__init__(*args, **kwargs)
+        # Scale per-step push probability for the longer 6-8 subgoal horizon
+        # (~4 pushes/ep, matching OrderedStack-v0 exec's perturbation count).
+        if self.is_exec:
+            self.push_prob = 0.020
+            self.push_vel = 0.048
+        elif self.is_mixed:
+            self.push_prob = 0.018
+            self.push_vel = 0.048
 
     def _push_candidate_colors(self) -> tuple[str, ...]:
         return COLORS
@@ -730,7 +741,7 @@ class ClearAndStackEnv(_MultiCubeBaseEnv):
         bot = self.cubes[bot_c]
         dp = (top.pose.p - bot.pose.p)[0]
         h = self.half_size_val
-        xy_ok = float(torch.linalg.norm(dp[:2]).item()) <= np.hypot(h, h) + 0.012
+        xy_ok = float(torch.linalg.norm(dp[:2]).item()) <= np.hypot(h, h) + 0.010
         dz = float(dp[2].item())
         z_ok = (1.35 * h) <= dz <= (2.75 * h)
         return xy_ok and z_ok
@@ -793,6 +804,10 @@ class ClearAndStackEnv(_MultiCubeBaseEnv):
         sx, sy = self.CLEAR_SPOTS[0]
         return np.array([sx, sy, self.half_size_val + 0.004], dtype=np.float32)
 
+    def _is_supported_on(self, top_c: str, bot_c: str) -> bool:
+        """Geometry + released check without velocity gate so settling c2 doesn't flicker s1."""
+        return self._is_on(top_c, bot_c, require_released=False) and not self.is_picked(top_c)
+
     def evaluate(self) -> dict[str, torch.Tensor]:
         c0, c1, c2 = self.order
         s1 = self._is_on(c1, c0)
@@ -809,6 +824,7 @@ class ClearAndStackEnv(_MultiCubeBaseEnv):
             self._is_on,
             self._blocker_above,
             self._count_blockers,
+            is_s1_on_fn=self._is_supported_on,
         )
         return z_star, prev_z
 
@@ -819,6 +835,7 @@ class ClearAndStackEnv(_MultiCubeBaseEnv):
             self._is_on,
             self._blocker_above,
             self._count_blockers,
+            is_s1_on_fn=self._is_supported_on,
         )
         return stage
 
@@ -877,7 +894,7 @@ def resolve_drawer_organize_subgoal(
     return f"stack {c2} on {c3}", f"stack {c2} on {c3}", 6
 
 
-@register_env("DrawerOrganize-v0", max_episode_steps=340)
+@register_env("DrawerOrganize-v0", max_episode_steps=380)
 class DrawerOrganizeEnv(_MultiCubeBaseEnv):
     """Procedural 2-drawer articulated cabinet + cube storage and stacking.
 
@@ -887,6 +904,7 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
     """
 
     vocab = DRAWER_VOCAB
+    MAX_EPISODE_STEPS: int = 380
     slot_names: tuple[str, ...] = (
         *COLORS,
         "purple_handle",
@@ -1193,6 +1211,19 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
         self.store_pair = tuple(spec["store_pair"])
         self.stack_pair = tuple(spec["stack_pair"])
         self.init_open_drawers = dict(spec["init_open_drawers"])
+
+
+def get_max_steps(env) -> int:
+    """Return authoritative max episode steps even when gym spec omits it."""
+    spec = getattr(env, "spec", None)
+    spec_steps = getattr(spec, "max_episode_steps", None) if spec is not None else None
+    if spec_steps is not None:
+        return int(spec_steps)
+    limit = getattr(env, "_max_episode_steps", None)
+    if limit is not None:
+        return int(limit)
+    u = getattr(env, "unwrapped", env)
+    return int(getattr(u, "MAX_EPISODE_STEPS", 220))
 
 
 TASK_IDS = {

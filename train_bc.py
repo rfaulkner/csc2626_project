@@ -12,7 +12,7 @@ import random
 import numpy as np
 import torch
 
-from envs import COLORS, NONE_SUBGOAL, TASK_IDS, VARIANTS, make_env
+from envs import COLORS, NONE_SUBGOAL, TASK_IDS, VARIANTS, get_max_steps, make_env
 from gate import calibrate_thresholds
 from models import HierarchicalAgent
 
@@ -163,7 +163,7 @@ def evaluate_subgoal_competence(
 ) -> float:
     """Measure low-level pi_l per-subgoal completion rate given oracle z*."""
     u = env.unwrapped
-    max_steps = env.spec.max_episode_steps or 220
+    max_steps = get_max_steps(env)
     completed_units, total_units = 0, 0
 
     for ep in range(n_episodes):
@@ -209,7 +209,7 @@ def evaluate_policy(
 ) -> dict[str, float]:
     """Evaluate autonomous (pi_h, pi_l) and classify failures as semantic vs exec."""
     u = env.unwrapped
-    max_steps = env.spec.max_episode_steps or 220
+    max_steps = get_max_steps(env)
     successes, sem_fails, exec_fails = 0, 0, 0
 
     for ep in range(n_episodes):

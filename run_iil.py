@@ -13,7 +13,7 @@ import torch
 
 from attribution import evaluate_policy_attributed
 from collect_demos import build_chunks_within_subgoal
-from envs import NONE_SUBGOAL, TASK_IDS, VARIANTS, make_env
+from envs import NONE_SUBGOAL, TASK_IDS, VARIANTS, get_max_steps, make_env
 from expert import LanguageOracle, ScriptedPickPlaceExpert
 from gate import GateThresholds
 from models import HierarchicalAgent
@@ -42,7 +42,7 @@ def counterfactual_would_fail(
     cu = cf_env.unwrapped
     cu.load_snapshot(snap)
     obs = cu.get_obs()
-    max_steps = cf_env.spec.max_episode_steps or 220
+    max_steps = get_max_steps(cf_env)
     steps = int(cu.elapsed_steps[0].item())
     active_z: str | None = None
 
@@ -152,7 +152,7 @@ def run_interaction_round(
 ) -> dict[str, float]:
     """Collect one round of interactive rollouts and aggregate supervision into Dh/Dl."""
     u = env.unwrapped
-    max_steps = env.spec.max_episode_steps or 220
+    max_steps = get_max_steps(env)
     spent = 0.0
     queries = 0
     cf_checks, cf_true_positives = 0, 0

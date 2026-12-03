@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from envs import NONE_SUBGOAL
+from envs import NONE_SUBGOAL, get_max_steps
 from models import HierarchicalAgent
 
 
@@ -40,7 +40,7 @@ def _stage(u, z_star: str) -> int:
 def rollout_trace(env, agent: HierarchicalAgent, seed: int, oracle_high: bool = False) -> dict:
     """One autonomous episode; returns success and a per-decision (z, z*, stage) trace."""
     u = env.unwrapped
-    max_steps = env.spec.max_episode_steps or 220
+    max_steps = get_max_steps(env)
     obs, _ = env.reset(seed=seed)
     prev_z = NONE_SUBGOAL
     active_z: str | None = None
