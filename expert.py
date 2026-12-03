@@ -32,6 +32,7 @@ class ScriptedPickPlaceExpert:
         self.gain = gain
         self.max_step = max_step
         self._close_hold = 0
+        self._release_hold = 0
         self._open_hold = 0
         self._active_subgoal = ""
         self._clear_goal: np.ndarray | None = None
@@ -39,6 +40,7 @@ class ScriptedPickPlaceExpert:
 
     def reset(self):
         self._close_hold = 0
+        self._release_hold = 0
         self._open_hold = 0
         self._active_subgoal = ""
         self._clear_goal = None
@@ -55,6 +57,11 @@ class ScriptedPickPlaceExpert:
         tcp = u.agent.tcp.pose.p[0].cpu().numpy()
         finger_q = float(u.agent.robot.get_qpos()[0, -2:].mean().item())
         held = u.grasped_color()
+
+        # Finish stationary finger-open release before lifting so fingers never drag the cube.
+        if self._release_hold > 0:
+            self._release_hold -= 1
+            return np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float32)
 
         # Always finish upward release retraction before starting next subgoal.
         if self._open_hold > 0:
@@ -73,7 +80,7 @@ class ScriptedPickPlaceExpert:
         if parts[0] == "stack":
             src, dst = parts[1], parts[3]
             dst_p = u.cubes[dst].pose.p[0].cpu().numpy()
-            goal = np.array([dst_p[0], dst_p[1], dst_p[2] + 2.0 * u.half_size_val + 0.003])
+            goal = np.array([dst_p[0], dst_p[1], dst_p[2] + 2.0 * u.half_size_val + 0.001])
             return self._act_place(u, tcp, finger_q, held, src, goal, tol=0.008)
         if parts[0] == "clear":
             src = parts[1]
@@ -176,11 +183,13 @@ class ScriptedPickPlaceExpert:
                 return self._pd(np.array([tcp[0], tcp[1], local_z]), tcp, -1.0)
             return self._pd(np.array([goal_tcp[0], goal_tcp[1], max(float(tcp[2]), local_z)]), tcp, -1.0)
 
-        if src_p[2] > goal_xyz[2] + 0.005:
+        if src_p[2] > goal_xyz[2] + 0.004:
             return self._pd(goal_tcp, tcp, -1.0)
 
-        self._open_hold = 6
-        return self._pd(tcp + np.array([0.0, 0.0, 0.04]), tcp, 1.0)
+        # Open fingers in place for 3 steps before lifting to avoid dragging the placed cube.
+        self._release_hold = 2
+        self._open_hold = 5
+        return np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float32)
 
     def _act_open_drawer(
         self,

@@ -159,13 +159,14 @@ class _MultiCubeBaseEnv(BaseEnv):
         x_range: tuple[float, float],
         y_range: tuple[float, float],
         active_colors: tuple[str, ...],
+        radius_pad: float = 0.028,
     ):
         sampler = randomization.UniformPlacementSampler(
             bounds=[[x_range[0], y_range[0]], [x_range[1], y_range[1]]],
             batch_size=b,
             device=self.device,
         )
-        radius = float(np.hypot(self.half_size_val, self.half_size_val) + 0.028)
+        radius = float(np.hypot(self.half_size_val, self.half_size_val) + radius_pad)
         if self.is_exec:
             yaw_lim = self.EXEC_YAW_LIM
         elif self.is_mixed:
@@ -716,12 +717,12 @@ class ClearAndStackEnv(_MultiCubeBaseEnv):
                     x_range, y_range = (-0.11, 0.09), (-0.14, 0.14)
                     yaw_lim = self.MIXED_YAW_LIM
                 else:
-                    x_range, y_range = (-0.08, 0.08), (-0.13, 0.13)
+                    x_range, y_range = (-0.09, 0.09), (-0.14, 0.14)
                     yaw_lim = 0.15
 
             top_cubes = {top for _, top in self.init_stacks}
             base_colors = tuple(c for c in COLORS if c not in top_cubes)
-            self._sample_cube_poses(b, x_range, y_range, base_colors)
+            self._sample_cube_poses(b, x_range, y_range, base_colors, radius_pad=0.020)
             for bot_c, top_c in self.init_stacks:
                 self._place_cube_on_cube(b, top_c, bot_c, yaw_lim)
 
@@ -1036,7 +1037,7 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
                 self.store_pair = ("red", "purple")
                 self.stack_pair = ("green", "blue")
                 self.init_open_drawers = {"purple": 0.0, "orange": 0.0}
-                self._sample_cube_poses(b, (-0.23, -0.09), (-0.22, 0.22), COLORS)
+                self._sample_cube_poses(b, (-0.23, -0.09), (-0.22, 0.22), COLORS, radius_pad=0.018)
             else:
                 perm = rng.choice(COLORS, size=3, replace=False)
                 c1, c2, c3 = str(perm[0]), str(perm[1]), str(perm[2])
@@ -1049,9 +1050,13 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
                     d: (0.125 if rng.rand() < 0.35 else 0.0) for d in DRAWER_COLORS
                 }
                 if self.is_mixed:
-                    self._sample_cube_poses(b, (-0.23, -0.09), (-0.22, 0.22), COLORS)
+                    self._sample_cube_poses(
+                        b, (-0.23, -0.09), (-0.22, 0.22), COLORS, radius_pad=0.018
+                    )
                 else:
-                    self._sample_cube_poses(b, (-0.20, -0.10), (-0.18, 0.18), COLORS)
+                    self._sample_cube_poses(
+                        b, (-0.23, -0.09), (-0.22, 0.22), COLORS, radius_pad=0.018
+                    )
 
             q0 = torch.zeros((b, len(DRAWER_COLORS)), device=self.device)
             for d, val in self.init_open_drawers.items():
