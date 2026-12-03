@@ -11,9 +11,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from envs import BIN_COLORS, COLORS, NONE_SUBGOAL
+from envs import BIN_COLORS, COLORS, DRAWER_COLORS, NONE_SUBGOAL
 
-INSTR_TOKENS: tuple[str, ...] = (
+INSTR_TOKENS_V2: tuple[str, ...] = (
     "stack",
     "put",
     "pick",
@@ -24,32 +24,74 @@ INSTR_TOKENS: tuple[str, ...] = (
     "then",
     *COLORS,
 )
-_TOK_TO_IDX = {w: i for i, w in enumerate(INSTR_TOKENS)}
+INSTR_TOKENS: tuple[str, ...] = (
+    *INSTR_TOKENS_V2,
+    "clear",
+    "to",
+    "table",
+    "open",
+    "close",
+    "drawer",
+    "store",
+    "and",
+    *DRAWER_COLORS,
+)
+SUBGOAL_VERBS: tuple[str, ...] = ("pick", "stack", "put", "clear", "open", "close")
+_VERB_TO_IDX = {v: i for i, v in enumerate(SUBGOAL_VERBS)}
 
 
-def slot_gate_targets(vocab: list[str], mode: str = "dst") -> torch.Tensor:
+def parse_subgoal(z: str) -> tuple[str, str | None, str | None, bool]:
+    """Parse subgoal phrase into (verb, src_entity, dst_entity, supervise_both)."""
+    parts = z.split()
+    if not parts:
+        return "", None, None, False
+    verb = parts[0]
+    if verb == "pick" and len(parts) >= 2:
+        return "pick", parts[1], parts[1], True
+    if verb == "stack" and len(parts) >= 4:
+        return "stack", parts[1], parts[3], False
+    if verb == "clear" and len(parts) >= 2:
+        return "clear", parts[1], "table", False
+    if verb == "put" and len(parts) >= 5:
+        if parts[4] == "bin":
+            return "put", parts[1], f"bin_{parts[3]}", False
+        if parts[4] == "drawer":
+            return "put", parts[1], f"{parts[3]}_interior", False
+    if verb == "open" and len(parts) >= 3 and parts[2] == "drawer":
+        h = f"{parts[1]}_handle"
+        return "open", h, h, True
+    if verb == "close" and len(parts) >= 3 and parts[2] == "drawer":
+        h = f"{parts[1]}_handle"
+        return "close", h, h, True
+    return verb, None, None, False
+
+
+def slot_gate_targets(
+    vocab: list[str],
+    mode: str = "dst",
+    slot_names: tuple[str, ...] = COLORS,
+) -> torch.Tensor:
     """(V, 2) target slot indices for pi_l's (src, dst) gate, -1 where unsupervised.
 
-    Slots are the cubes in COLORS order (matching the state layout) plus the goal
-    anchor. Targets come from the objects named in the subgoal text only:
-    pick c -> (c, c); stack x on y -> (x, y); put x in b bin -> (x, anchor).
-    mode "pick" supervises only pick subgoals; mode "dst" supervises pick subgoals
-    and only the dst slot of place subgoals (src is left to the diffusion loss).
+    Slots are the environment's physical object slots (`slot_names`, matching
+    the state layout) plus the learned goal anchor at index `len(slot_names)`.
+    Single-object skills (`pick`, `open`, `close`) supervise both slots.
+    Two-object skills (`stack`, `put`, `clear`) supervise according to `mode`:
+    - "full": both (src, dst)
+    - "dst":  only dst (src is left to diffusion loss; best default)
+    - "pick": neither (only single-object skills supervised)
     """
-    slot = {c: i for i, c in enumerate(COLORS)}
-    anchor = len(COLORS)
+    slot = {name: i for i, name in enumerate(slot_names)}
+    anchor = len(slot_names)
     out = torch.full((len(vocab), 2), -1, dtype=torch.long)
     for i, z in enumerate(vocab):
-        parts = z.split()
-        if parts[0] == "pick" and parts[1] in slot:
-            out[i] = torch.tensor([slot[parts[1]], slot[parts[1]]])
-        elif parts[0] == "stack" and parts[1] in slot and parts[3] in slot:
-            out[i] = torch.tensor([slot[parts[1]], slot[parts[3]]])
-        elif parts[0] == "put" and parts[1] in slot:
-            out[i] = torch.tensor([slot[parts[1]], anchor])
-        else:
+        _, src, dst, single_obj = parse_subgoal(z)
+        if src is None or src not in slot:
             continue
-        if parts[0] != "pick":
+        src_idx = slot[src]
+        dst_idx = slot[dst] if (dst is not None and dst in slot) else anchor
+        out[i] = torch.tensor([src_idx, dst_idx], dtype=torch.long)
+        if not single_obj:
             if mode == "pick":
                 out[i] = -1
             elif mode == "dst":
@@ -65,43 +107,63 @@ def cosine_beta_schedule(steps: int, s: float = 0.008) -> torch.Tensor:
     return betas.clamp(1e-4, 0.85).float()
 
 
-def encode_subgoal_tokens(vocab: list[str]) -> torch.Tensor:
-    """Compositional token indicators [op(3), src_color(4), dst_color_or_bin(4)]."""
-    feats = torch.zeros(len(vocab), 11, dtype=torch.float32)
+def encode_subgoal_tokens(
+    vocab: list[str],
+    slot_names: tuple[str, ...] = COLORS,
+    legacy_v2: bool = False,
+) -> torch.Tensor:
+    """Compositional token indicators for subgoals in `vocab`."""
+    if legacy_v2:
+        feats = torch.zeros(len(vocab), 11, dtype=torch.float32)
+        for i, z in enumerate(vocab):
+            parts = z.split()
+            if parts[0] == "pick":
+                feats[i, 0] = 1.0
+                feats[i, 3 + COLORS.index(parts[1])] = 1.0
+            elif parts[0] == "stack":
+                feats[i, 1] = 1.0
+                feats[i, 3 + COLORS.index(parts[1])] = 1.0
+                feats[i, 7 + COLORS.index(parts[3])] = 1.0
+            elif parts[0] == "put":
+                feats[i, 2] = 1.0
+                feats[i, 3 + COLORS.index(parts[1])] = 1.0
+                feats[i, 7 + BIN_COLORS.index(parts[3])] = 1.0
+        return feats
+
+    entities = (*slot_names, *(f"bin_{b}" for b in BIN_COLORS), "table")
+    ent_to_idx = {e: idx for idx, e in enumerate(entities)}
+    nv = len(SUBGOAL_VERBS)
+    ne = len(entities)
+    feats = torch.zeros(len(vocab), nv + 2 * ne, dtype=torch.float32)
     for i, z in enumerate(vocab):
-        parts = z.split()
-        if parts[0] == "pick":
-            feats[i, 0] = 1.0
-            feats[i, 3 + COLORS.index(parts[1])] = 1.0
-        elif parts[0] == "stack":
-            feats[i, 1] = 1.0
-            feats[i, 3 + COLORS.index(parts[1])] = 1.0
-            feats[i, 7 + COLORS.index(parts[3])] = 1.0
-        elif parts[0] == "put":
-            feats[i, 2] = 1.0
-            feats[i, 3 + COLORS.index(parts[1])] = 1.0
-            feats[i, 7 + BIN_COLORS.index(parts[3])] = 1.0
+        verb, src, dst, _ = parse_subgoal(z)
+        if verb in _VERB_TO_IDX:
+            feats[i, _VERB_TO_IDX[verb]] = 1.0
+        if src in ent_to_idx:
+            feats[i, nv + ent_to_idx[src]] = 1.0
+        if dst in ent_to_idx:
+            feats[i, nv + ne + ent_to_idx[dst]] = 1.0
     return feats
 
 
 def encode_instruction_tokens(
-    texts: list[str], clause_words: int = 6
+    texts: list[str],
+    clause_words: int = 6,
+    num_clauses: int = 2,
+    instr_tokens: tuple[str, ...] = INSTR_TOKENS,
 ) -> torch.Tensor:
-    """Clause-aligned word one-hot tensor (B, 2 * clause_words * |INSTR_TOKENS|) for g."""
-    v = len(INSTR_TOKENS)
-    out = torch.zeros(len(texts), 2, clause_words, v, dtype=torch.float32)
+    """Clause-aligned word one-hot tensor (B, num_clauses * clause_words * |V|) for g."""
+    tok_to_idx = {w: i for i, w in enumerate(instr_tokens)}
+    v = len(instr_tokens)
+    out = torch.zeros(len(texts), num_clauses, clause_words, v, dtype=torch.float32)
     for b, txt in enumerate(texts):
         cleaned = txt.replace(",", " ")
-        parts = cleaned.split(" then ", 1)
-        c1_words = parts[0].split()[:clause_words]
-        c2_words = parts[1].split()[:clause_words] if len(parts) > 1 else []
-        for pos, w in enumerate(c1_words):
-            if w in _TOK_TO_IDX:
-                out[b, 0, pos, _TOK_TO_IDX[w]] = 1.0
-        for pos, w in enumerate(c2_words):
-            if w in _TOK_TO_IDX:
-                out[b, 1, pos, _TOK_TO_IDX[w]] = 1.0
-    return out.reshape(len(texts), 2 * clause_words * v)
+        clauses = cleaned.split(" then ", max(num_clauses - 1, 0))
+        for c_idx, clause in enumerate(clauses[:num_clauses]):
+            for pos, w in enumerate(clause.split()[:clause_words]):
+                if w in tok_to_idx:
+                    out[b, c_idx, pos, tok_to_idx[w]] = 1.0
+    return out.reshape(len(texts), num_clauses * clause_words * v)
 
 
 class TextEncoder:
@@ -246,29 +308,45 @@ class HighLevelTransformer(nn.Module):
         clip_dim: int,
         clause_dim: int,
         num_subgoals: int,
+        num_clauses: int = 2,
         d_model: int = 128,
         nhead: int = 4,
         num_layers: int = 2,
         dropout: float = 0.15,
+        legacy_v2: bool = False,
     ):
         super().__init__()
         self.clip_dim = clip_dim
         self.clause_dim = clause_dim
+        self.num_clauses = num_clauses
+        self.legacy_v2 = legacy_v2
         self.state_proj = nn.Sequential(
             nn.Linear(state_dim, d_model), nn.LayerNorm(d_model)
         )
         self.clip_proj = nn.Sequential(
             nn.Linear(clip_dim, d_model), nn.LayerNorm(d_model), nn.Dropout(0.20)
         )
-        self.clause1_proj = nn.Sequential(
-            nn.Linear(clause_dim, d_model), nn.LayerNorm(d_model)
-        )
-        self.clause2_proj = nn.Sequential(
-            nn.Linear(clause_dim, d_model), nn.LayerNorm(d_model)
-        )
+        if legacy_v2:
+            self.clause1_proj = nn.Sequential(
+                nn.Linear(clause_dim, d_model), nn.LayerNorm(d_model)
+            )
+            self.clause2_proj = nn.Sequential(
+                nn.Linear(clause_dim, d_model), nn.LayerNorm(d_model)
+            )
+        else:
+            self.clause_projs = nn.ModuleList(
+                [
+                    nn.Sequential(
+                        nn.Linear(clause_dim, d_model), nn.LayerNorm(d_model)
+                    )
+                    for _ in range(num_clauses)
+                ]
+            )
         self.prev_emb = nn.Embedding(num_subgoals + 1, d_model)
         self.prev_norm = nn.LayerNorm(d_model)
-        self.role_emb = nn.Parameter(torch.randn(1, 5, d_model) * 0.02)
+        self.role_emb = nn.Parameter(
+            torch.randn(1, 3 + num_clauses, d_model) * 0.02
+        )
         enc_layer = nn.TransformerEncoderLayer(
             d_model=d_model,
             nhead=nhead,
@@ -284,18 +362,20 @@ class HighLevelTransformer(nn.Module):
         self, s_norm: torch.Tensor, g_emb: torch.Tensor, prev_idx: torch.Tensor
     ) -> torch.Tensor:
         g_clip = g_emb[:, : self.clip_dim]
-        g_c1 = g_emb[:, self.clip_dim : self.clip_dim + self.clause_dim]
-        g_c2 = g_emb[:, self.clip_dim + self.clause_dim :]
-        tokens = torch.stack(
-            [
-                self.state_proj(s_norm),
-                self.clip_proj(g_clip),
-                self.clause1_proj(g_c1),
-                self.clause2_proj(g_c2),
-                self.prev_norm(self.prev_emb(prev_idx)),
-            ],
-            dim=1,
-        )
+        tok_list = [self.state_proj(s_norm), self.clip_proj(g_clip)]
+        if self.legacy_v2:
+            g_c1 = g_emb[:, self.clip_dim : self.clip_dim + self.clause_dim]
+            g_c2 = g_emb[:, self.clip_dim + self.clause_dim :]
+            tok_list.append(self.clause1_proj(g_c1))
+            tok_list.append(self.clause2_proj(g_c2))
+        else:
+            offset = self.clip_dim
+            for proj in self.clause_projs:
+                g_ci = g_emb[:, offset : offset + self.clause_dim]
+                tok_list.append(proj(g_ci))
+                offset += self.clause_dim
+        tok_list.append(self.prev_norm(self.prev_emb(prev_idx)))
+        tokens = torch.stack(tok_list, dim=1)
         h = self.encoder(tokens + self.role_emb)
         return self.head(h.mean(dim=1))
 
@@ -329,11 +409,17 @@ class FiLMDiffusionNet(nn.Module):
         hidden_dim: int = 256,
         num_blocks: int = 3,
         tok_dim: int = 11,
+        num_obj_slots: int = 4,
+        extra_state_dim: int = 0,
     ):
         super().__init__()
         self.horizon = horizon
         self.action_dim = action_dim
-        self.has_obj_slots = state_dim == 65
+        self.num_obj_slots = num_obj_slots
+        self.extra_state_dim = extra_state_dim
+        expected_dim = 25 + 10 * num_obj_slots + extra_state_dim
+        self.has_obj_slots = num_obj_slots > 0 and state_dim == expected_dim
+        self.num_slots_total = num_obj_slots + 1
         self.tok_dim = tok_dim if subgoal_dim > tok_dim else 0
         flat_dim = horizon * action_dim
 
@@ -361,11 +447,12 @@ class FiLMDiffusionNet(nn.Module):
                 nn.Linear(hidden_dim, hidden_dim),
             )
         if self.has_obj_slots:
-            # 4 physical cube slots + 1 subgoal-conditioned virtual goal anchor (bins/lift).
-            # Plus residual all-cube relative geometry so slot_gate cannot collapse to a dead slot.
+            # N physical object slots + 1 subgoal-conditioned virtual goal anchor.
+            # Plus residual all-object relative geometry (+ optional extra joint state)
+            # so slot_gate cannot collapse to a dead slot.
             self.goal_anchor = nn.Linear(hidden_dim, 3)
-            self.slot_gate = nn.Linear(hidden_dim, 2 * 5)
-            geom_dim = 40
+            self.slot_gate = nn.Linear(hidden_dim, 2 * self.num_slots_total)
+            geom_dim = 24 + 4 * num_obj_slots + extra_state_dim
         else:
             geom_dim = state_dim
 
@@ -415,17 +502,19 @@ class FiLMDiffusionNet(nn.Module):
             return F.mish(self.state_mlp(s_raw) * (1.0 + g) + bt)
 
         b = s_raw.shape[0]
+        n = self.num_obj_slots
         tcp = s_raw[:, 18:21]
-        cubes = s_raw[:, 25:65].reshape(b, 4, 10)
-        cube_pos = cubes[:, :, :3]
-        cube_rel = cubes[:, :, 7:10]
+        objs_end = 25 + 10 * n
+        objs = s_raw[:, 25:objs_end].reshape(b, n, 10)
+        obj_pos = objs[:, :, :3]
+        obj_rel = objs[:, :, 7:10]
 
         anchor_pos = self.goal_anchor(zh) * 0.20
         anchor_rel = anchor_pos - tcp
-        slots_pos = torch.cat([cube_pos, anchor_pos.unsqueeze(1)], dim=1)
-        slots_rel = torch.cat([cube_rel, anchor_rel.unsqueeze(1)], dim=1)
+        slots_pos = torch.cat([obj_pos, anchor_pos.unsqueeze(1)], dim=1)
+        slots_rel = torch.cat([obj_rel, anchor_rel.unsqueeze(1)], dim=1)
 
-        w = F.softmax(self.slot_gate(zh).view(b, 2, 5), dim=-1)
+        w = F.softmax(self.slot_gate(zh).view(b, 2, self.num_slots_total), dim=-1)
         sel_pos = torch.einsum("bko,bod->bkd", w, slots_pos)
         sel_rel = torch.einsum("bko,bod->bkd", w, slots_rel)
         src_p, dst_p = sel_pos[:, 0], sel_pos[:, 1]
@@ -436,26 +525,26 @@ class FiLMDiffusionNet(nn.Module):
         d_src_z = src_rel[:, 2:3].abs() * 10.0
         d_dst_xy = torch.linalg.norm(diff[:, :2], dim=-1, keepdim=True) * 10.0
         d_dst_z = diff[:, 2:3] * 10.0
-        all_cube_rel = cube_rel.reshape(b, 12) * 5.0
-        all_cube_z = cube_pos[:, :, 2] * 5.0
-        geom = torch.cat(
-            [
-                s_raw[:, 7:9] * 25.0,
-                tcp * 5.0,
-                src_p * 5.0,
-                src_rel * 5.0,
-                dst_p * 5.0,
-                dst_rel * 5.0,
-                diff * 5.0,
-                d_src_xy,
-                d_src_z,
-                d_dst_xy,
-                d_dst_z,
-                all_cube_rel,
-                all_cube_z,
-            ],
-            dim=-1,
-        )
+        all_obj_rel = obj_rel.reshape(b, 3 * n) * 5.0
+        all_obj_z = obj_pos[:, :, 2] * 5.0
+        parts = [
+            s_raw[:, 7:9] * 25.0,
+            tcp * 5.0,
+            src_p * 5.0,
+            src_rel * 5.0,
+            dst_p * 5.0,
+            dst_rel * 5.0,
+            diff * 5.0,
+            d_src_xy,
+            d_src_z,
+            d_dst_xy,
+            d_dst_z,
+            all_obj_rel,
+            all_obj_z,
+        ]
+        if self.extra_state_dim > 0:
+            parts.append(s_raw[:, objs_end : objs_end + self.extra_state_dim] * 5.0)
+        geom = torch.cat(parts, dim=-1)
         sh = self.state_mlp(geom)
         g, bt = self.state_film(zh).chunk(2, dim=-1)
         return F.mish(sh * (1.0 + g) + bt)
@@ -481,7 +570,7 @@ class FiLMDiffusionNet(nn.Module):
 class HierarchicalAgent:
     """Two-level policy (pi_h, pi_l) with v-DDPM training, sampling, and Diff-DAgger score."""
 
-    MODEL_VERSION = 2
+    MODEL_VERSION = 3
 
     def __init__(
         self,
@@ -495,6 +584,11 @@ class HierarchicalAgent:
         text_mode: str = "clip",
         cache_path: str = "data/clip_cache.pt",
         device: str = "cpu",
+        slot_names: tuple[str, ...] = COLORS,
+        extra_state_dim: int = 0,
+        max_clauses: int = 2,
+        legacy_v2: bool = False,
+        instr_tokens: tuple[str, ...] | None = None,
     ):
         self.state_dim = state_dim
         self.vocab = list(vocab)
@@ -506,16 +600,27 @@ class HierarchicalAgent:
         self.diffusion_steps = diffusion_steps
         self.lr = lr
         self.device = device
+        self.slot_names = tuple(slot_names)
+        self.extra_state_dim = int(extra_state_dim)
+        self.max_clauses = int(max_clauses)
+        self.legacy_v2 = bool(legacy_v2)
+        if instr_tokens is not None:
+            self.instr_tokens = tuple(instr_tokens)
+        else:
+            self.instr_tokens = INSTR_TOKENS_V2 if self.legacy_v2 else INSTR_TOKENS
 
         self.text_encoder = TextEncoder(
             cache_path=cache_path, mode=text_mode, device=device
         )
         self.clause_words = 6
-        self.clause_dim = self.clause_words * len(INSTR_TOKENS)
-        self.instr_tok_dim = 2 * self.clause_dim
+        self.clause_dim = self.clause_words * len(self.instr_tokens)
+        self.instr_tok_dim = self.max_clauses * self.clause_dim
         self.instr_dim = self.text_encoder.emb_dim + self.instr_tok_dim
         z_clip = self.text_encoder.encode(self.vocab)
-        z_tok = encode_subgoal_tokens(self.vocab).to(device)
+        z_tok = encode_subgoal_tokens(
+            self.vocab, slot_names=self.slot_names, legacy_v2=self.legacy_v2
+        ).to(device)
+        self.subgoal_tok_dim = int(z_tok.shape[-1])
         self.vocab_embs = torch.cat([z_clip, z_tok], dim=-1)
         self.subgoal_dim = self.vocab_embs.shape[-1]
 
@@ -523,7 +628,9 @@ class HierarchicalAgent:
         # env var CSC2626_GATE_AUX=0 to disable for A/B comparisons.
         self.gate_aux_weight = float(os.environ.get("CSC2626_GATE_AUX", "0.1"))
         self.gate_targets = slot_gate_targets(
-            self.vocab, os.environ.get("CSC2626_GATE_AUX_MODE", "dst")
+            self.vocab,
+            os.environ.get("CSC2626_GATE_AUX_MODE", "dst"),
+            slot_names=self.slot_names,
         ).to(device)
 
         self.normalizer = StateActionNormalizer()
@@ -538,9 +645,12 @@ class HierarchicalAgent:
 
     def encode_instructions(self, texts: list[str]) -> torch.Tensor:
         clip_e = self.text_encoder.encode(texts)
-        tok_e = encode_instruction_tokens(texts, clause_words=self.clause_words).to(
-            self.device
-        )
+        tok_e = encode_instruction_tokens(
+            texts,
+            clause_words=self.clause_words,
+            num_clauses=self.max_clauses,
+            instr_tokens=self.instr_tokens,
+        ).to(self.device)
         return torch.cat([clip_e, tok_e], dim=-1)
 
     def reset_high_optimizer(self, lr_scale: float = 1.0):
@@ -565,13 +675,21 @@ class HierarchicalAgent:
             self.text_encoder.emb_dim,
             self.clause_dim,
             len(self.vocab),
+            num_clauses=self.max_clauses,
+            legacy_v2=self.legacy_v2,
         ).to(self.device)
         self.reset_high_optimizer(lr_scale=lr_scale)
 
     def reset_low(self, lr_scale: float = 1.0):
         """Reinitialize low-level policy pi_l, its EMA shadow, and its optimizer."""
         self.pi_l = FiLMDiffusionNet(
-            self.state_dim, self.subgoal_dim, self.action_dim, self.horizon
+            self.state_dim,
+            self.subgoal_dim,
+            self.action_dim,
+            self.horizon,
+            tok_dim=self.subgoal_tok_dim,
+            num_obj_slots=len(self.slot_names),
+            extra_state_dim=self.extra_state_dim,
         ).to(self.device)
         self.pi_l_ema = deepcopy(self.pi_l).eval().requires_grad_(False)
         self._ema_step = 0
@@ -630,8 +748,10 @@ class HierarchicalAgent:
         loss = F.mse_loss(v_pred, v_target)
         if self.gate_aux_weight > 0.0 and self.pi_l.has_obj_slots:
             # Point the (src, dst) slot gate at the objects the subgoal names, so it
-            # cannot settle on a slot that leaves the target cube out.
-            gate_logits = self.pi_l.slot_gate(self.pi_l._encode_subgoal(z_emb)).view(b * 2, 5)
+            # cannot settle on a slot that leaves the target object out.
+            gate_logits = self.pi_l.slot_gate(self.pi_l._encode_subgoal(z_emb)).view(
+                b * 2, self.pi_l.num_slots_total
+            )
             gate_tgt = self.gate_targets[z_idxs.to(self.device)].view(b * 2)
             if bool((gate_tgt >= 0).any()):
                 loss = loss + self.gate_aux_weight * F.cross_entropy(
@@ -729,13 +849,17 @@ class HierarchicalAgent:
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         torch.save(
             {
-                "model_version": self.MODEL_VERSION,
+                "model_version": 2 if self.legacy_v2 else self.MODEL_VERSION,
                 "state_dim": self.state_dim,
                 "vocab": self.vocab,
                 "action_dim": self.action_dim,
                 "horizon": self.horizon,
                 "exec_steps": self.exec_steps,
                 "diffusion_steps": self.diffusion_steps,
+                "slot_names": list(self.slot_names),
+                "extra_state_dim": self.extra_state_dim,
+                "max_clauses": self.max_clauses,
+                "instr_tokens": list(self.instr_tokens),
                 "normalizer": self.normalizer.state_dict(),
                 "pi_h": self.pi_h.state_dict(),
                 "pi_l": self.pi_l.state_dict(),
@@ -754,11 +878,12 @@ class HierarchicalAgent:
     ) -> "HierarchicalAgent":
         ckpt = torch.load(path, map_location=device, weights_only=True)
         ver = int(ckpt.get("model_version", 1))
-        if ver != cls.MODEL_VERSION:
+        if ver not in (2, cls.MODEL_VERSION):
             raise RuntimeError(
-                f"Checkpoint {path!r} has model_version={ver}, expected {cls.MODEL_VERSION}. "
+                f"Checkpoint {path!r} has model_version={ver}, expected 2 or {cls.MODEL_VERSION}. "
                 "Please retrain BC checkpoints with train_bc.py."
             )
+        legacy_v2 = ver == 2
         agent = cls(
             state_dim=int(ckpt["state_dim"]),
             vocab=list(ckpt["vocab"]),
@@ -769,6 +894,15 @@ class HierarchicalAgent:
             text_mode=text_mode,
             cache_path=cache_path,
             device=device,
+            slot_names=tuple(ckpt.get("slot_names", COLORS)),
+            extra_state_dim=int(ckpt.get("extra_state_dim", 0)),
+            max_clauses=int(ckpt.get("max_clauses", 2)),
+            legacy_v2=legacy_v2,
+            instr_tokens=(
+                tuple(ckpt["instr_tokens"])
+                if "instr_tokens" in ckpt
+                else (INSTR_TOKENS_V2 if legacy_v2 else INSTR_TOKENS)
+            ),
         )
         agent.normalizer.load_state_dict(ckpt["normalizer"])
         agent.pi_h.load_state_dict(ckpt["pi_h"])

@@ -141,14 +141,23 @@ def plot_cost_curves(grouped: dict, out_dir: str):
         plt.close(fig)
 
 
+def _ordered_variants(variants: set[str]) -> list[str]:
+    pref = ["semantic", "exec", "mixed"]
+    ordered = [v for v in pref if v in variants]
+    ordered.extend(sorted(v for v in variants if v not in pref))
+    return ordered or ["semantic", "exec"]
+
+
 def plot_lambda_sweeps(summary_by_key: dict, out_dir: str):
     tb_pairs = sorted({(k[0], k[3]) for k in summary_by_key})
     for task, budget in tb_pairs:
         lams = sorted({k[2] for k in summary_by_key if k[0] == task and k[3] == budget})
         if len(lams) < 2:
             continue
-        fig, axes = plt.subplots(1, 2, figsize=(8.8, 3.5), sharey=True)
-        for ax, variant in zip(axes, ("semantic", "exec")):
+        variants = _ordered_variants({k[1] for k in summary_by_key if k[0] == task and k[3] == budget})
+        fig, axes = plt.subplots(1, len(variants), figsize=(4.4 * len(variants), 3.5), sharey=True)
+        axes_list = [axes] if len(variants) == 1 else list(axes)
+        for ax, variant in zip(axes_list, variants):
             for ch in MAIN_CHANNELS:
                 xs, ys, los, his = [], [], [], []
                 for lm in lams:
@@ -166,8 +175,8 @@ def plot_lambda_sweeps(summary_by_key: dict, out_dir: str):
             ax.set_xlabel("Takeover Step Cost Weight λ")
             ax.set_ylim(-0.02, 1.02)
             ax.grid(True, alpha=0.3)
-        axes[0].set_ylabel("Final Success (IQM)")
-        axes[1].legend(frameon=False, fontsize=8)
+        axes_list[0].set_ylabel("Final Success (IQM)")
+        axes_list[-1].legend(frameon=False, fontsize=8)
         fig.tight_layout()
         fig.savefig(os.path.join(out_dir, f"lambda_sweep_{task}_B{budget:g}.png"), dpi=160)
         plt.close(fig)
@@ -176,9 +185,13 @@ def plot_lambda_sweeps(summary_by_key: dict, out_dir: str):
 def plot_failure_breakdowns(summary_by_key: dict, out_dir: str):
     tlb = sorted({(k[0], k[2], k[3]) for k in summary_by_key})
     for task, lam, budget in tlb:
-        fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.4), sharey=True)
+        variants = _ordered_variants(
+            {k[1] for k in summary_by_key if k[0] == task and k[2] == lam and k[3] == budget}
+        )
+        fig, axes = plt.subplots(1, len(variants), figsize=(4.2 * len(variants), 3.4), sharey=True)
+        axes_list = [axes] if len(variants) == 1 else list(axes)
         any_bars = False
-        for ax, variant in zip(axes, ("semantic", "exec")):
+        for ax, variant in zip(axes_list, variants):
             chans, sems, execs = [], [], []
             for ch in MAIN_CHANNELS:
                 row = summary_by_key.get((task, variant, lam, budget, ch))
@@ -199,8 +212,8 @@ def plot_failure_breakdowns(summary_by_key: dict, out_dir: str):
             ax.set_ylim(0.0, 1.02)
             ax.grid(True, axis="y", alpha=0.3)
         if any_bars:
-            axes[0].set_ylabel("Failure Rate")
-            axes[1].legend(frameon=False, fontsize=8)
+            axes_list[0].set_ylabel("Failure Rate")
+            axes_list[-1].legend(frameon=False, fontsize=8)
             fig.tight_layout()
             fig.savefig(
                 os.path.join(out_dir, f"failure_breakdown_{task}_lam{lam:g}_B{budget:g}.png"),
@@ -217,8 +230,12 @@ def plot_noise_sweeps(grouped: dict, summary_by_key: dict, out_dir: str):
     """
     settings = sorted({(k[0], k[3], k[4]) for k in grouped if "@p" in k[2]})
     for task, lam, budget in settings:
-        fig, axes = plt.subplots(1, 2, figsize=(8.8, 3.5), sharey=True)
-        for ax, variant in zip(axes, ("semantic", "exec")):
+        variants = _ordered_variants(
+            {k[1] for k in grouped if k[0] == task and k[3] == lam and k[4] == budget}
+        )
+        fig, axes = plt.subplots(1, len(variants), figsize=(4.4 * len(variants), 3.5), sharey=True)
+        axes_list = [axes] if len(variants) == 1 else list(axes)
+        for ax, variant in zip(axes_list, variants):
             for base in ("lang", "route"):
                 conds = {
                     noise_of(k[2]): runs
@@ -243,8 +260,8 @@ def plot_noise_sweeps(grouped: dict, summary_by_key: dict, out_dir: str):
             ax.set_xlabel("Language Oracle Noise p")
             ax.set_ylim(-0.02, 1.02)
             ax.grid(True, alpha=0.3)
-        axes[0].set_ylabel("Final Success (mean)")
-        axes[1].legend(frameon=False, fontsize=8)
+        axes_list[0].set_ylabel("Final Success (mean)")
+        axes_list[-1].legend(frameon=False, fontsize=8)
         fig.tight_layout()
         fig.savefig(os.path.join(out_dir, f"noise_sweep_{task}_lam{lam:g}_B{budget:g}.png"), dpi=160)
         plt.close(fig)

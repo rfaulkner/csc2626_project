@@ -12,7 +12,7 @@ import random
 import numpy as np
 import torch
 
-from envs import NONE_SUBGOAL, make_env
+from envs import COLORS, NONE_SUBGOAL, TASK_IDS, VARIANTS, make_env
 from gate import calibrate_thresholds
 from models import HierarchicalAgent
 
@@ -164,27 +164,29 @@ def evaluate_subgoal_competence(
     """Measure low-level pi_l per-subgoal completion rate given oracle z*."""
     u = env.unwrapped
     max_steps = env.spec.max_episode_steps or 220
-    completed_subgoals, total_subgoals = 0, 0
+    completed_units, total_units = 0, 0
 
     for ep in range(n_episodes):
         obs, _ = env.reset(seed=seed_offset + ep)
-        plan = list(u.plan)
-        total_subgoals += len(plan)
-        best_stage = 0
+        start_stage = int(u.progress_stage()) if hasattr(u, "progress_stage") else 0
+        end_stage = int(u.num_progress_stages()) if hasattr(u, "num_progress_stages") else max(len(u.plan), 1)
+        ep_total = max(end_stage - start_stage, 1)
+        total_units += ep_total
+        best_stage = start_stage
         steps = 0
         while steps < max_steps:
             z_star, _ = u.oracle_subgoal()
-            if z_star in plan:
-                best_stage = max(best_stage, plan.index(z_star))
+            if hasattr(u, "progress_stage"):
+                best_stage = max(best_stage, int(u.progress_stage()))
             chunk = agent.sample_chunk(obs[0].float().cpu(), z_star)
             done = False
             for k in range(agent.exec_steps):
                 obs, _, term, trunc, info = env.step(chunk[k].cpu().numpy())
                 steps += 1
-                while best_stage < len(plan) and u.is_subgoal_achieved(plan[best_stage]):
-                    best_stage += 1
+                if hasattr(u, "progress_stage"):
+                    best_stage = max(best_stage, int(u.progress_stage()))
                 if bool(info["success"][0].item()):
-                    best_stage = len(plan)
+                    best_stage = end_stage
                     done = True
                     break
                 if bool(term[0]) or bool(trunc[0]) or steps >= max_steps:
@@ -194,9 +196,9 @@ def evaluate_subgoal_competence(
                     break
             if done:
                 break
-        completed_subgoals += best_stage
+        completed_units += max(0, min(best_stage - start_stage, ep_total))
 
-    return completed_subgoals / max(total_subgoals, 1)
+    return completed_units / max(total_units, 1)
 
 
 def evaluate_policy(
@@ -207,7 +209,7 @@ def evaluate_policy(
 ) -> dict[str, float]:
     """Evaluate autonomous (pi_h, pi_l) and classify failures as semantic vs exec."""
     u = env.unwrapped
-    max_steps = env.spec.max_episode_steps or 180
+    max_steps = env.spec.max_episode_steps or 220
     successes, sem_fails, exec_fails = 0, 0, 0
 
     for ep in range(n_episodes):
@@ -282,8 +284,8 @@ def unpack_demo_datasets(raw: dict) -> tuple[dict, dict]:
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--task", choices=["stack", "sort"], default="stack")
-    p.add_argument("--variant", choices=["semantic", "exec"], default="semantic")
+    p.add_argument("--task", choices=list(TASK_IDS.keys()), default="stack")
+    p.add_argument("--variant", choices=list(VARIANTS), default="semantic")
     p.add_argument("--demos", default=None)
     p.add_argument("--out_dir", default=None)
     p.add_argument("--steps_h", type=int, default=1000)
@@ -317,6 +319,9 @@ def main():
 
     raw = torch.load(demos_path, map_location="cpu", weights_only=True)
     dh, dl = unpack_demo_datasets(raw)
+    slot_names = tuple(raw.get("slot_names", COLORS))
+    extra_state_dim = int(raw.get("extra_state_dim", 0))
+    max_clauses = int(raw.get("max_clauses", 2))
 
     agent = HierarchicalAgent(
         state_dim=dh["states"].shape[1],
@@ -326,6 +331,9 @@ def main():
         diffusion_steps=args.diffusion_steps,
         text_mode=args.text_mode,
         device=args.device,
+        slot_names=slot_names,
+        extra_state_dim=extra_state_dim,
+        max_clauses=max_clauses,
     )
     losses = train_on_datasets(
         agent, dh, dl, steps_h=args.steps_h, steps_l=args.steps_l, batch_size=args.batch_size

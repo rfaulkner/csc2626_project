@@ -31,6 +31,8 @@ from models import HierarchicalAgent
 
 
 def _stage(u, z_star: str) -> int:
+    if hasattr(u, "progress_stage"):
+        return int(u.progress_stage())
     plan = list(u.plan)
     return plan.index(z_star) if z_star in plan else 0
 
@@ -38,7 +40,7 @@ def _stage(u, z_star: str) -> int:
 def rollout_trace(env, agent: HierarchicalAgent, seed: int, oracle_high: bool = False) -> dict:
     """One autonomous episode; returns success and a per-decision (z, z*, stage) trace."""
     u = env.unwrapped
-    max_steps = env.spec.max_episode_steps or 180
+    max_steps = env.spec.max_episode_steps or 220
     obs, _ = env.reset(seed=seed)
     prev_z = NONE_SUBGOAL
     active_z: str | None = None

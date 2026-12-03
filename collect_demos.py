@@ -8,7 +8,7 @@ import os
 import numpy as np
 import torch
 
-from envs import NONE_SUBGOAL, make_env
+from envs import NONE_SUBGOAL, TASK_IDS, VARIANTS, make_env
 from expert import ScriptedPickPlaceExpert
 
 
@@ -39,6 +39,9 @@ def collect_demonstrations(
     env = make_env(task, variant=variant, sim_backend=sim_backend)
     u = env.unwrapped
     vocab = list(u.vocab)
+    slot_names = list(getattr(u, "slot_names", ()))
+    extra_state_dim = int(getattr(u, "extra_state_dim", 0))
+    max_clauses = int(getattr(u, "max_clauses", 2))
     z_to_idx = {z: i for i, z in enumerate(vocab)}
     none_idx = len(vocab)
     expert = ScriptedPickPlaceExpert()
@@ -99,6 +102,9 @@ def collect_demonstrations(
         "task": task,
         "variant": variant,
         "vocab": vocab,
+        "slot_names": slot_names,
+        "extra_state_dim": extra_state_dim,
+        "max_clauses": max_clauses,
         "horizon": horizon,
         "dh_states": torch.cat(dh_states, dim=0),
         "dh_instructions": dh_instrs,
@@ -112,8 +118,8 @@ def collect_demonstrations(
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--task", choices=["stack", "sort"], default="stack")
-    p.add_argument("--variant", choices=["semantic", "exec"], default="semantic")
+    p.add_argument("--task", choices=list(TASK_IDS.keys()), default="stack")
+    p.add_argument("--variant", choices=list(VARIANTS), default="semantic")
     p.add_argument("--num_demos", type=int, default=50)
     p.add_argument("--horizon", type=int, default=8)
     p.add_argument("--seed", type=int, default=0)

@@ -26,22 +26,18 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from envs import COLORS  # noqa: E402
-from models import HierarchicalAgent  # noqa: E402
-
-SLOTS = list(COLORS) + ["anchor"]
+from models import HierarchicalAgent, parse_subgoal  # noqa: E402
 
 
-def required_slot(subgoal: str) -> tuple[str | None, str]:
-    """(slot the subgoal needs, severity): pick c -> c (hard); stack x on y -> y; put x in b bin -> anchor."""
-    parts = subgoal.split()
-    if parts[0] == "pick":
-        return parts[1], "!!"
-    if parts[0] == "stack":
-        return parts[3], "? "
-    if parts[0] == "put":
-        return "anchor", "? "
-    return None, "  "
+def required_slot(subgoal: str, slot_names: tuple[str, ...]) -> tuple[str | None, str]:
+    """(slot the subgoal needs, severity): single-object -> src (hard); two-object -> dst or anchor."""
+    _, src, dst, single_obj = parse_subgoal(subgoal)
+    if src is None:
+        return None, "  "
+    if single_obj:
+        return (src if src in slot_names else None), "!!"
+    target = dst if (dst is not None and dst in slot_names) else "anchor"
+    return target, "? "
 
 
 def gate_report(
@@ -51,15 +47,17 @@ def gate_report(
     net = agent.pi_l_ema
     if not getattr(net, "has_obj_slots", False):
         return []
+    slots = list(agent.slot_names) + ["anchor"]
+    n_slots = net.num_slots_total
     rows = []
     with torch.no_grad():
         for z in agent.vocab:
             if subgoals is not None and z not in subgoals:
                 continue
             emb = agent.vocab_embs[agent.subgoal_to_idx[z]].unsqueeze(0).float()
-            w = F.softmax(net.slot_gate(net._encode_subgoal(emb)).view(1, 2, 5), dim=-1)[0]
-            src, dst = SLOTS[int(w[0].argmax())], SLOTS[int(w[1].argmax())]
-            need, severity = required_slot(z)
+            w = F.softmax(net.slot_gate(net._encode_subgoal(emb)).view(1, 2, n_slots), dim=-1)[0]
+            src, dst = slots[int(w[0].argmax())], slots[int(w[1].argmax())]
+            need, severity = required_slot(z, agent.slot_names)
             flag = "  " if need is None or need in (src, dst) else severity
             rows.append((z, src, dst, flag))
     return rows
