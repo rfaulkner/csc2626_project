@@ -32,7 +32,7 @@ run_cond() {
     --skip_existing
 }
 
-[[ -f "${BC_DIR}/eval0_n100.json" ]] || python run_iil.py --task "${TASK}" --variant "${VARIANT}" \
+[[ -f "${BC_DIR}/eval0_n100_v2.json" ]] || python run_iil.py --task "${TASK}" --variant "${VARIANT}" \
   --channel bc --budget "${BUDGET}" --lam 0.0 --seed "${SEED}" --bc_dir "${BC_DIR}" \
   --out_dir "${RESULTS_ROOT}/${TASK}_${VARIANT}/bc_lam0.0_B${BUDGET}/seed${SEED}" --skip_existing
 for p in ${NOISES}; do

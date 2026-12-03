@@ -29,6 +29,7 @@ LANG_FIRST = ("lang", "random_lang", "route")
 EVENT_FIELDS = (
     "round", "episode", "step", "u_h", "u_l", "gate_h", "gate_l",
     "z_learner", "z_true", "z_answer", "action", "k_steps", "cost",
+    "vlm_latency_s", "vlm_parse_ok",
 )
 
 
@@ -239,11 +240,25 @@ def run_interaction_round(
                     "action": "",
                     "k_steps": 0,
                     "cost": 0.0,
+                    "vlm_latency_s": "",
+                    "vlm_parse_ok": "",
                 }
+
+                def _query_lang() -> str:
+                    if hasattr(lang_oracle, "query_from_views"):
+                        ans = lang_oracle.query(env, z_learner=active_z)
+                    else:
+                        ans = lang_oracle.query(env)
+                    meta = getattr(lang_oracle, "last_meta", None)
+                    if meta:
+                        event["vlm_latency_s"] = round(float(meta.get("vlm_latency_s", 0.0)), 4)
+                        event["vlm_parse_ok"] = int(meta.get("vlm_parse_ok", 1))
+                    return ans
+
                 spent_before = spent
                 takeover_z: str | None = None
                 if channel in ("lang", "random_lang"):
-                    z_star = lang_oracle.query(env)
+                    z_star = _query_lang()
                     spent += 1.0
                     add_label(state, prev_z, z_star)
                     event.update(z_answer=z_star, action="lang")
@@ -257,7 +272,7 @@ def run_interaction_round(
                     # z* != z means a semantic error, so switch as in LANG. If z* == z
                     # but pi_l is still uncertain, language has ruled out a semantic
                     # error, so escalate to an expert takeover (+1 + lam*k).
-                    z_star = lang_oracle.query(env)
+                    z_star = _query_lang()
                     spent += 1.0
                     add_label(state, prev_z, z_star)
                     event["z_answer"] = z_star
@@ -399,6 +414,51 @@ def main():
         help="Random gate firing prob; <0 uses calibrated gate.fire_rate.",
     )
     p.add_argument("--oracle_noise", type=float, default=0.0)
+    p.add_argument(
+        "--lang_supervisor",
+        choices=["oracle", "vlm"],
+        default="oracle",
+        help="Language supervisor backend: privileged simulator oracle or visual VLM.",
+    )
+    p.add_argument(
+        "--vlm_model",
+        default="Qwen/Qwen2.5-VL-7B-Instruct",
+        help="HuggingFace model ID for --lang_supervisor vlm.",
+    )
+    p.add_argument(
+        "--vlm_url",
+        default=None,
+        help="Optional shared local VLM server URL (e.g. http://127.0.0.1:8765).",
+    )
+    p.add_argument(
+        "--vlm_views",
+        default="front_view,top_view",
+        help="Comma-separated human render camera views for VLM.",
+    )
+    p.add_argument(
+        "--vlm_layout",
+        choices=["stitched", "separate"],
+        default="stitched",
+        help="Pass multiple camera views stitched side-by-side or as separate images.",
+    )
+    p.add_argument(
+        "--vlm_candidate_scope",
+        choices=["full", "relevant"],
+        default="full",
+        help="Show full vocab Z or instruction-relevant subset to VLM.",
+    )
+    p.add_argument(
+        "--vlm_cot",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Request brief visual reasoning lines before Choice letter.",
+    )
+    p.add_argument(
+        "--vlm_save_images",
+        type=int,
+        default=20,
+        help="Max annotated query images saved under out_dir/vlm_debug (0 disables).",
+    )
     p.add_argument("--steps_h", type=int, default=1000)
     p.add_argument("--steps_l", type=int, default=5000)
     p.add_argument("--batch_size", type=int, default=256)
@@ -420,6 +480,11 @@ def main():
     p.add_argument("--out_dir", default=None)
     p.add_argument("--text_mode", choices=["clip", "hash"], default="clip")
     p.add_argument("--sim_backend", default="physx_cpu")
+    p.add_argument(
+        "--render_backend",
+        default="none",
+        help="ManiSkill render backend (none, auto, gpu, cpu). Auto-promoted to 'auto' for VLM.",
+    )
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--seed", type=int, default=0)
     args = p.parse_args()
@@ -428,8 +493,9 @@ def main():
     rng = np.random.RandomState(args.seed + 999)
     demos_path = args.demos or f"data/demos_{args.task}_{args.variant}.pt"
     bc_dir = args.bc_dir or f"checkpoints/{args.task}_{args.variant}_seed{args.seed}"
+    sup_suffix = "_vlm" if args.lang_supervisor == "vlm" else ""
     out_dir = args.out_dir or (
-        f"results/{args.task}_{args.variant}/{args.channel}_lam{args.lam:g}_B{args.budget:g}/seed{args.seed}"
+        f"results/{args.task}_{args.variant}/{args.channel}{sup_suffix}_lam{args.lam:g}_B{args.budget:g}/seed{args.seed}"
     )
     csv_path = os.path.join(out_dir, "metrics.csv")
     if args.skip_existing and os.path.exists(csv_path):
@@ -449,20 +515,57 @@ def main():
     gate = GateThresholds.load(os.path.join(bc_dir, "thresholds.json"))
     random_prob = gate.fire_rate if args.random_prob < 0.0 else args.random_prob
 
-    env = make_env(args.task, variant=args.variant, sim_backend=args.sim_backend)
+    needs_vlm = args.lang_supervisor == "vlm" and args.channel in LANG_FIRST
+    render_backend = args.render_backend
+    if needs_vlm and render_backend == "none":
+        render_backend = "auto"
+
+    env = make_env(
+        args.task,
+        variant=args.variant,
+        sim_backend=args.sim_backend,
+        render_backend=render_backend,
+    )
     cf_env = (
-        make_env(args.task, variant=args.variant, sim_backend=args.sim_backend)
+        make_env(
+            args.task,
+            variant=args.variant,
+            sim_backend=args.sim_backend,
+            render_backend="none",
+        )
         if args.cf_samples_per_round > 0 and args.channel != "bc"
         else None
     )
-    lang_oracle = LanguageOracle(
-        agent.vocab, noise_p=args.oracle_noise, seed=args.seed + 77
-    )
+    if needs_vlm:
+        from vlm_expert import VLMOracle
+
+        vlm_views = tuple(v.strip() for v in args.vlm_views.split(",") if v.strip())
+        lang_oracle = VLMOracle(
+            agent.vocab,
+            model_id=args.vlm_model,
+            server_url=args.vlm_url,
+            views=vlm_views,
+            layout=args.vlm_layout,
+            candidate_scope=args.vlm_candidate_scope,
+            cot=args.vlm_cot,
+            device=args.device,
+            save_image_dir=(
+                os.path.join(out_dir, "vlm_debug") if args.vlm_save_images > 0 else None
+            ),
+            save_max_images=args.vlm_save_images,
+        )
+        supervisor_tag = lang_oracle.tag
+    else:
+        lang_oracle = LanguageOracle(
+            agent.vocab, noise_p=args.oracle_noise, seed=args.seed + 77
+        )
+        supervisor_tag = "oracle"
     act_expert = ScriptedPickPlaceExpert()
     fields = [
         "task",
         "variant",
         "channel",
+        "supervisor",
         "lam",
         "budget",
         "oracle_noise",
@@ -507,6 +610,7 @@ def main():
             "task": args.task,
             "variant": args.variant,
             "channel": args.channel,
+            "supervisor": supervisor_tag,
             "lam": args.lam,
             "budget": args.budget,
             "oracle_noise": args.oracle_noise,
@@ -520,7 +624,7 @@ def main():
             "dl_size": len(dl["z_idxs"]),
         }
     ]
-    print(f"[Round 0/{args.rounds}] cost=0.0 success={eval0['success']:.3f}")
+    print(f"[Round 0/{args.rounds}] sup={supervisor_tag} cost=0.0 success={eval0['success']:.3f}")
 
     round_share = args.budget / max(args.rounds, 1)
     for r in range(1, args.rounds + 1):
@@ -581,6 +685,7 @@ def main():
             "task": args.task,
             "variant": args.variant,
             "channel": args.channel,
+            "supervisor": supervisor_tag,
             "lam": args.lam,
             "budget": args.budget,
             "oracle_noise": args.oracle_noise,
@@ -611,6 +716,11 @@ def main():
             writer = csv.DictWriter(f, fieldnames=EVENT_FIELDS)
             writer.writeheader()
             writer.writerows(all_events)
+    if needs_vlm and hasattr(lang_oracle, "stats"):
+        vlm_summary = lang_oracle.stats.summary()
+        with open(os.path.join(out_dir, "vlm_stats.json"), "w", encoding="utf-8") as f:
+            json.dump(vlm_summary, f, indent=2)
+        print(f"VLM stats: {json.dumps(vlm_summary)}")
     with open(os.path.join(out_dir, "config.json"), "w", encoding="utf-8") as f:
         json.dump(vars(args), f, indent=2)
     agent.save(os.path.join(out_dir, "final_ckpt.pt"))

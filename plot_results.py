@@ -20,7 +20,10 @@ ROUTE_ACTIONS = ("switch", "confirm", "escalate")
 
 
 def channel_key(row: dict) -> str:
-    """Channel name, tagged with the oracle noise level when it is nonzero (e.g. lang@p0.2)."""
+    """Channel name, tagged with supervisor/noise (e.g. lang@p0.2, lang@vlm)."""
+    sup = str(row.get("supervisor") or "oracle").strip()
+    if sup.startswith("vlm"):
+        return f"{row['channel']}@vlm"
     noise = float(row.get("oracle_noise") or 0.0)
     return f"{row['channel']}@p{noise:g}" if noise > 0.0 else row["channel"]
 
@@ -30,7 +33,13 @@ def base_channel(ch: str) -> str:
 
 
 def noise_of(ch: str) -> float:
-    return float(ch.split("@p", 1)[1]) if "@p" in ch else 0.0
+    if "@p" not in ch:
+        return 0.0
+    return float(ch.split("@p", 1)[1])
+
+
+def is_vlm_channel(ch: str) -> bool:
+    return ch.endswith("@vlm")
 
 
 def iqm(values: np.ndarray) -> float:
@@ -225,6 +234,7 @@ def plot_noise_sweeps(grouped: dict, summary_by_key: dict, out_dir: str):
                     for k, runs in grouped.items()
                     if (k[0], k[1], k[3], k[4]) == (task, variant, lam, budget)
                     and base_channel(k[2]) == base
+                    and not is_vlm_channel(k[2])
                 }
                 if not conds:
                     continue
@@ -561,6 +571,27 @@ def main():
                 f"| {t['last']:.1f} | {t['early']:.2f} |"
             )
 
+    vlm_rows = [r for r in summary_rows if is_vlm_channel(r["channel"])]
+    if vlm_rows:
+        md_lines.extend([
+            "",
+            "## VLM Supervisor Summary",
+            "",
+            "| Task | Variant | Channel | λ | B | Seeds | VLM Mean [95% CI] | Oracle Mean | ACT Mean |",
+            "| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+        ])
+        for r in vlm_rows:
+            base = base_channel(r["channel"])
+            orc = summary_by_key.get((r["task"], r["variant"], r["lam"], r["budget"], base))
+            act_r = summary_by_key.get((r["task"], r["variant"], r["lam"], r["budget"], "act"))
+            orc_s = f"{orc['final_mean']:.3f}" if orc else "n/a"
+            act_s = f"{act_r['final_mean']:.3f}" if act_r else "n/a"
+            md_lines.append(
+                f"| {r['task']} | {r['variant']} | {r['channel'].upper()} | {r['lam']:g} | {r['budget']:g} "
+                f"| {r['n_seeds']} | {r['final_mean']:.3f} [{r['ci95_lo']:.3f}, {r['ci95_hi']:.3f}] "
+                f"| {orc_s} | {act_s} |"
+            )
+
     report_path = os.path.join(args.out_dir, "week4_report.md")
     with open(report_path, "w", encoding="utf-8") as f:
         f.write("\n".join(md_lines) + "\n")
@@ -570,8 +601,47 @@ def main():
     plot_lambda_sweeps(summary_by_key, args.out_dir)
     plot_failure_breakdowns(summary_by_key, args.out_dir)
     plot_noise_sweeps(grouped, summary_by_key, args.out_dir)
+    if vlm_rows:
+        plot_vlm_comparison(summary_by_key, args.out_dir)
     if route_actions:
         plot_route_decisions(route_actions, args.out_dir)
+
+
+def plot_vlm_comparison(summary_by_key: dict, out_dir: str):
+    """Bar comparison of BC, Oracle, VLM, and ACT across (task, lam, budget)."""
+    settings = sorted({(k[0], k[2], k[3]) for k in summary_by_key if is_vlm_channel(k[4])})
+    compare = ("bc", "lang", "lang@vlm", "route", "route@vlm", "act")
+    for task, lam, budget in settings:
+        fig, axes = plt.subplots(1, 2, figsize=(9.4, 3.6), sharey=True)
+        any_bars = False
+        for ax, variant in zip(axes, ("semantic", "exec")):
+            labels, means, err_lo, err_hi = [], [], [], []
+            for ch in compare:
+                row = summary_by_key.get((task, variant, lam, budget, ch))
+                if not row:
+                    continue
+                labels.append(ch.upper())
+                m = row["final_mean"]
+                means.append(m)
+                err_lo.append(max(0.0, m - row["ci95_lo"]))
+                err_hi.append(max(0.0, row["ci95_hi"] - m))
+            if labels:
+                any_bars = True
+                x = np.arange(len(labels))
+                ax.bar(x, means, yerr=[err_lo, err_hi], capsize=3, width=0.6)
+                ax.set_xticks(x)
+                ax.set_xticklabels(labels, fontsize=7.5, rotation=20, ha="right")
+            ax.set_title(f"{task} ({variant}) — λ={lam:g}, B={budget:g}")
+            ax.set_ylim(0.0, 1.02)
+            ax.grid(True, axis="y", alpha=0.3)
+        if any_bars:
+            axes[0].set_ylabel("Final Success (Mean ± 95% CI)")
+            fig.tight_layout()
+            fig.savefig(
+                os.path.join(out_dir, f"vlm_comparison_{task}_lam{lam:g}_B{budget:g}.png"),
+                dpi=160,
+            )
+        plt.close(fig)
 
 
 if __name__ == "__main__":

@@ -17,7 +17,8 @@ import mani_skill.envs  # noqa: F401
 from mani_skill.agents.robots import Panda
 from mani_skill.envs.sapien_env import BaseEnv
 from mani_skill.envs.utils import randomization
-from mani_skill.utils import common
+from mani_skill.sensors.camera import CameraConfig
+from mani_skill.utils import common, sapien_utils
 from mani_skill.utils.registration import register_env
 from mani_skill.utils.scene_builder.table import TableSceneBuilder
 from mani_skill.utils.structs.pose import Pose
@@ -77,6 +78,63 @@ class _MultiCubeBaseEnv(BaseEnv):
         self.plan: list[str] = []
         self._push_rng = np.random.RandomState(0)
         super().__init__(*args, robot_uids=robot_uids, **kwargs)
+
+    @property
+    def _default_human_render_camera_configs(self):
+        """Dual-view cameras rendered on demand for the VLM supervisor (not in state obs)."""
+        front_pose = sapien_utils.look_at(
+            eye=[0.46, 0.26, 0.38], target=[-0.02, 0.0, 0.05]
+        )
+        top_pose = sapien_utils.look_at(
+            eye=[0.04, 0.0, 0.56], target=[0.01, 0.0, 0.02]
+        )
+        return [
+            CameraConfig(
+                uid="front_view",
+                pose=front_pose,
+                width=384,
+                height=384,
+                fov=0.95,
+                near=0.01,
+                far=10.0,
+            ),
+            CameraConfig(
+                uid="top_view",
+                pose=top_pose,
+                width=384,
+                height=384,
+                fov=0.95,
+                near=0.01,
+                far=10.0,
+            ),
+        ]
+
+    def render_views(
+        self, views: tuple[str, ...] = ("front_view", "top_view")
+    ) -> dict[str, np.ndarray]:
+        """Render requested RGB views on demand as (H, W, 3) uint8 arrays."""
+        if not self.scene.can_render():
+            raise RuntimeError(
+                "Environment was created without rendering (render_backend='none'). "
+                "Instantiate with render_backend='auto'|'gpu'|'cpu' to render views."
+            )
+        self.scene.update_render(
+            update_sensors=False, update_human_render_cameras=True
+        )
+        raw_imgs = self.scene.get_human_render_camera_images()
+        out: dict[str, np.ndarray] = {}
+        for name in views:
+            if name not in raw_imgs:
+                raise KeyError(
+                    f"Camera view {name!r} not found; available={sorted(raw_imgs.keys())}"
+                )
+            arr = raw_imgs[name][0].detach().cpu().numpy()
+            if arr.dtype != np.uint8:
+                arr = np.clip(arr * 255.0 if arr.max() <= 1.0 else arr, 0, 255).astype(
+                    np.uint8
+                )
+            out[name] = np.ascontiguousarray(arr[..., :3])
+        return out
 
     def _load_agent(self, options: dict):
         super()._load_agent(options, sapien.Pose(p=[-0.615, 0, 0]))
@@ -380,10 +438,21 @@ class ColorSortEnv(_MultiCubeBaseEnv):
         if self.scene.can_render():
             for b_col, (bx, by) in self.BIN_POS.items():
                 builder = self.scene.create_actor_builder()
-                builder.add_box_visual(
-                    half_size=[0.042, 0.042, 0.002],
-                    material=sapien.render.RenderMaterial(base_color=BIN_RGBA[b_col]),
-                )
+                mat = sapien.render.RenderMaterial(base_color=BIN_RGBA[b_col])
+                rim_mat = sapien.render.RenderMaterial(base_color=RGBA[b_col])
+                builder.add_box_visual(half_size=[0.042, 0.042, 0.002], material=mat)
+                # Visual-only perimeter rim (no collision) for crisp VLM bin visibility.
+                for px, py, hx, hy in (
+                    (0.042, 0.0, 0.003, 0.045),
+                    (-0.042, 0.0, 0.003, 0.045),
+                    (0.0, 0.042, 0.045, 0.003),
+                    (0.0, -0.042, 0.045, 0.003),
+                ):
+                    builder.add_box_visual(
+                        pose=sapien.Pose(p=[px, py, 0.004]),
+                        half_size=[hx, hy, 0.004],
+                        material=rim_mat,
+                    )
                 builder.set_initial_pose(sapien.Pose(p=[bx, by, 0.002]))
                 self.bins[b_col] = builder.build_kinematic(name=f"bin_{b_col}")
 
@@ -478,15 +547,34 @@ def make_env(
     variant: str = "semantic",
     sim_backend: str = "physx_cpu",
     render_backend: str = "none",
+    render_mode: str | None = None,
 ) -> BaseEnv:
-    """Instantiate a single-arm Panda environment in state/delta-EE mode."""
+    """Instantiate a single-arm Panda environment in state/delta-EE mode.
+
+    When `render_backend='auto'`, attempts GPU rendering first and falls back
+    to SAPIEN CPU rendering if headless Vulkan/EGL is unavailable.
+    """
     env_id = TASK_IDS.get(task, task)
-    return gym.make(
-        env_id,
-        num_envs=1,
-        obs_mode="state",
-        control_mode="pd_ee_delta_pos",
-        sim_backend=sim_backend,
-        render_backend=render_backend,
-        variant=variant,
-    )
+    backends = ("gpu", "cpu") if render_backend == "auto" else (render_backend,)
+    last_err: Exception | None = None
+    for rb in backends:
+        rm = render_mode
+        if rm is None and rb not in ("none", None):
+            rm = "rgb_array"
+        try:
+            kwargs: dict[str, Any] = dict(
+                num_envs=1,
+                obs_mode="state",
+                control_mode="pd_ee_delta_pos",
+                sim_backend=sim_backend,
+                render_backend=rb,
+                variant=variant,
+            )
+            if rm is not None:
+                kwargs["render_mode"] = rm
+            return gym.make(env_id, **kwargs)
+        except Exception as err:
+            last_err = err
+            if render_backend != "auto":
+                raise
+    raise RuntimeError(f"Failed to initialize env {env_id!r} with render_backend={render_backend!r}: {last_err}") from last_err

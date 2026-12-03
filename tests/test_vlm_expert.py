@@ -1,0 +1,188 @@
+"""Pure-Python unit tests for VLM supervisor prompting, parsing, server, and plotting.
+
+Runs locally without GPU/torch/ManiSkill3 using numpy + Pillow + stdlib HTTP.
+"""
+
+from __future__ import annotations
+
+from http.server import ThreadingHTTPServer
+import os
+import py_compile
+import sys
+import tempfile
+import threading
+import unittest
+
+import numpy as np
+from PIL import Image
+
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, REPO_ROOT)
+
+from vlm_expert import (  # noqa: E402
+    HTTPVLMBackend,
+    VLMOracle,
+    build_vlm_prompt,
+    compose_views_image,
+    parse_vlm_choice,
+    select_candidates,
+)
+from tools.vlm_server import make_handler  # noqa: E402
+
+
+STACK_VOCAB = [f"pick {c} cube" for c in ("red", "green", "blue", "yellow")] + [
+    f"stack {a} on {b}"
+    for a in ("red", "green", "blue", "yellow")
+    for b in ("red", "green", "blue", "yellow")
+    if a != b
+]
+
+
+class _MockBackend:
+    def __init__(self, responses: list[str]):
+        self.responses = list(responses)
+        self.calls = 0
+
+    def predict(self, images, prompt, candidates):
+        raw = self.responses[min(self.calls, len(self.responses) - 1)]
+        self.calls += 1
+        subgoal, ok = parse_vlm_choice(raw, candidates)
+        return {
+            "subgoal": subgoal or candidates[0],
+            "raw_text": raw,
+            "parse_ok": ok,
+            "latency_s": 0.01,
+        }
+
+
+class _MockEnv:
+    def __init__(self, instruction: str, vocab: list[str], z_true: str):
+        self.instruction = instruction
+        self.vocab = vocab
+        self._z_true = z_true
+
+    @property
+    def unwrapped(self):
+        return self
+
+    def oracle_subgoal(self):
+        return self._z_true, "<none>"
+
+    def render_views(self, views=("front_view", "top_view")):
+        out = {}
+        for i, v in enumerate(views):
+            arr = np.zeros((64, 64, 3), dtype=np.uint8)
+            arr[:, :, i % 3] = 200
+            out[v] = arr
+        return out
+
+
+class VLMExpertTest(unittest.TestCase):
+    def test_all_vlm_files_compile(self):
+        for rel in (
+            "envs.py",
+            "vlm_expert.py",
+            "run_iil.py",
+            "plot_results.py",
+            "tools/vlm_server.py",
+            "tools/eval_vlm_oracle.py",
+        ):
+            py_compile.compile(os.path.join(REPO_ROOT, rel), doraise=True)
+
+    def test_compose_views_stitched_and_separate(self):
+        views = {
+            "front_view": np.full((64, 64, 3), 120, dtype=np.uint8),
+            "top_view": np.full((64, 64, 3), 200, dtype=np.uint8),
+        }
+        stitched = compose_views_image(views, ("front_view", "top_view"), layout="stitched")
+        self.assertEqual(len(stitched), 1)
+        self.assertIsInstance(stitched[0], Image.Image)
+        self.assertEqual(stitched[0].size, (64 * 2 + 4, 64 + 26))
+
+        sep = compose_views_image(views, ("front_view", "top_view"), layout="separate")
+        self.assertEqual(len(sep), 2)
+        self.assertEqual(sep[0].size, (64, 64))
+
+    def test_select_candidates_full_vs_relevant(self):
+        ins = "stack red on green, then blue on red"
+        full = select_candidates(STACK_VOCAB, ins, scope="full")
+        self.assertEqual(len(full), 16)
+
+        rel = select_candidates(STACK_VOCAB, ins, scope="relevant")
+        self.assertTrue(all("yellow" not in z for z in rel))
+        self.assertIn("pick red cube", rel)
+        self.assertIn("stack red on green", rel)
+        self.assertIn("stack blue on red", rel)
+
+    def test_parse_vlm_choice_formats(self):
+        cands = ["pick red cube", "pick green cube", "stack red on green", "stack blue on red"]
+        cases = [
+            ("Held: none\nProgress: step 1 no; step 2 no\nChoice: A", "pick red cube", True),
+            ("Held: red\nProgress: step 1 no\n**Choice:** [C]", "stack red on green", True),
+            ("The robot should execute stack blue on red now.", "stack blue on red", True),
+            ("B.", "pick green cube", True),
+            ("Choice: Z", None, False),
+            ("completely unrelated gibberish", None, False),
+        ]
+        for raw, expected, ok in cases:
+            got, parsed = parse_vlm_choice(raw, cands)
+            self.assertEqual((got, parsed), (expected, ok), f"Failed on {raw!r}")
+
+    def test_prompt_contains_all_candidates(self):
+        prompt = build_vlm_prompt(
+            "stack red on green, then blue on red",
+            STACK_VOCAB,
+            num_views=2,
+            cot=True,
+        )
+        self.assertIn("A. pick red cube", prompt)
+        self.assertIn("P. stack yellow on blue", prompt)
+        self.assertIn("Choice: <single letter A-P>", prompt)
+
+    def test_vlm_oracle_and_http_server_roundtrip(self):
+        backend = _MockBackend(
+            [
+                "Held: none\nProgress: step 1 no\nChoice: A",
+                "Held: red\nProgress: step 1 no\nChoice: C",
+            ]
+        )
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(backend, threading.Lock()))
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                oracle = VLMOracle(
+                    vocab=STACK_VOCAB,
+                    server_url=f"http://127.0.0.1:{port}",
+                    save_image_dir=tmp,
+                    save_max_images=5,
+                )
+                env1 = _MockEnv(
+                    "stack red on green, then blue on red",
+                    STACK_VOCAB,
+                    z_true="pick red cube",
+                )
+                z1 = oracle.query(env1, z_learner="pick blue cube")
+                self.assertEqual(z1, "pick red cube")
+                self.assertEqual(oracle.stats.correct_queries, 1)
+
+                env2 = _MockEnv(
+                    "stack red on green, then blue on red",
+                    STACK_VOCAB,
+                    z_true="stack red on green",
+                )
+                z2 = oracle.query(env2, z_learner="pick red cube")
+                self.assertEqual(z2, "pick blue cube")  # C = index 2 -> pick blue cube (mismatch!)
+                self.assertEqual(oracle.stats.total_queries, 2)
+                self.assertEqual(oracle.stats.correct_queries, 1)
+                self.assertEqual(oracle.stats.saved_images, 2)
+                saved = sorted(os.listdir(tmp))
+                self.assertEqual(saved, ["q0001_ok.png", "q0002_err.png"])
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()
