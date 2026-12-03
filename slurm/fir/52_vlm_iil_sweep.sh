@@ -62,8 +62,20 @@ run_vlm() {
     --skip_existing ${RUN_EXTRA:-}
 }
 
-queue run_vlm lang 0.0
-for lam in ${LAMS}; do
-  queue run_vlm route "${lam}"
+WORKER_PIDS=()
+for pair in "lang:0.0" $(for lam in ${LAMS}; do echo "route:${lam}"; done); do
+  ch="${pair%%:*}"
+  lam="${pair#*:}"
+  while (( $(jobs -rp | wc -l) >= PARALLEL + 1 )); do
+    wait -n || FAILED=$((FAILED + 1))
+  done
+  run_vlm "${ch}" "${lam}" &
+  WORKER_PIDS+=($!)
 done
-wait_all
+for pid in "${WORKER_PIDS[@]}"; do
+  wait "${pid}" || FAILED=$((FAILED + 1))
+done
+if (( FAILED > 0 )); then
+  echo "${FAILED} run(s) failed" >&2
+  exit 1
+fi
