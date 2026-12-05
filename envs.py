@@ -352,7 +352,20 @@ class _MultiCubeBaseEnv(BaseEnv):
         self.instruction = snap["instruction"]
         self.plan = list(snap["plan"])
         self._push_rng.set_state(snap["push_rng"])
-        self.set_state_dict(copy.deepcopy(snap["state_dict"]))
+        state_dict = copy.deepcopy(snap["state_dict"])
+        # Drop render-only visual markers (e.g. bin_*, clear_mat_*) when loading
+        # a rendered snapshot into a headless cf_env (render_backend='none').
+        if isinstance(state_dict, dict) and isinstance(state_dict.get("actors"), dict):
+            reg = getattr(self.scene, "state_dict_registry", None)
+            valid_actors = (
+                set(reg.actors.keys())
+                if reg is not None and hasattr(reg, "actors")
+                else set(self.scene.actors.keys())
+            )
+            state_dict["actors"] = {
+                k: v for k, v in state_dict["actors"].items() if k in valid_actors
+            }
+        self.set_state_dict(state_dict)
         self._elapsed_steps = snap["elapsed_steps"].clone()
         self.agent.controller.reset()
 

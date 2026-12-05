@@ -56,21 +56,22 @@ readonly BC_DIR="${CKPT_ROOT}/${TASK}_${VARIANT}_seed${SEED}"
 readonly PORT=$((8765 + (${SLURM_ARRAY_TASK_ID:-0} % 100)))
 readonly VLM_URL="http://127.0.0.1:${PORT}"
 
+sleep $(( (${SLURM_ARRAY_TASK_ID:-0} % 6) * 4 ))
 python tools/vlm_server.py --model "${VLM_MODEL}" --host 127.0.0.1 --port "${PORT}" &
 readonly SERVER_PID=$!
 trap 'kill "${SERVER_PID}" 2>/dev/null || true' EXIT
 
-for _ in $(seq 1 90); do
+for _ in $(seq 1 240); do
   if ! kill -0 "${SERVER_PID}" 2>/dev/null; then
     echo "VLM server exited prematurely" >&2
     exit 1
   fi
-  if python -c "import urllib.request; urllib.request.urlopen('${VLM_URL}/health', timeout=2)" 2>/dev/null; then
+  if python -c "import urllib.request; urllib.request.build_opener(urllib.request.ProxyHandler({})).open('${VLM_URL}/health', timeout=2)" 2>/dev/null; then
     break
   fi
   sleep 2
 done
-python -c "import urllib.request; urllib.request.urlopen('${VLM_URL}/health', timeout=5)"
+python -c "import urllib.request; urllib.request.build_opener(urllib.request.ProxyHandler({})).open('${VLM_URL}/health', timeout=5)"
 
 FAILED=0
 queue() {

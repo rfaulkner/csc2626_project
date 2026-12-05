@@ -36,18 +36,18 @@ python tools/vlm_server.py --model "${VLM_MODEL}" --host 127.0.0.1 --port "${POR
 readonly SERVER_PID=$!
 trap 'kill "${SERVER_PID}" 2>/dev/null || true' EXIT
 
-# Wait up to 180s for VLM weights to load before launching run_iil workers.
-for _ in $(seq 1 90); do
+# Wait up to 480s for VLM weights to load before launching run_iil workers.
+for _ in $(seq 1 240); do
   if ! kill -0 "${SERVER_PID}" 2>/dev/null; then
     echo "VLM server exited prematurely" >&2
     exit 1
   fi
-  if python -c "import urllib.request; urllib.request.urlopen('${VLM_URL}/health', timeout=2)" 2>/dev/null; then
+  if python -c "import urllib.request; urllib.request.build_opener(urllib.request.ProxyHandler({})).open('${VLM_URL}/health', timeout=2)" 2>/dev/null; then
     break
   fi
   sleep 2
 done
-python -c "import urllib.request; urllib.request.urlopen('${VLM_URL}/health', timeout=5)"
+python -c "import urllib.request; urllib.request.build_opener(urllib.request.ProxyHandler({})).open('${VLM_URL}/health', timeout=5)"
 
 run_vlm() {
   local ch="$1" lam="$2"
