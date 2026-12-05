@@ -73,7 +73,7 @@ else
   # (--no-index avoids hitting PyPI or compiling C++/Rust sdists for torch/transformers).
   log "[3/5] Installing core ML stack (local wheelhouse first)"
   readonly CORE_PKGS=(
-    "numpy>=1.24,<2" scipy matplotlib torch "transformers>=4.49,<5" huggingface_hub pillow
+    "numpy>=1.24,<2" scipy matplotlib torch torchvision "transformers>=4.49,<5" huggingface_hub pillow
     "gymnasium>=0.29.1" lxml h5py pyyaml tqdm requests defusedxml imageio
     GitPython tabulate ipython absl-py "typing-extensions>=4.12"
   )

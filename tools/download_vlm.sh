@@ -26,11 +26,19 @@ from packaging.version import Version
 model_id = sys.argv[1]
 ver = Version(transformers.__version__)
 print(f"transformers={ver} target_model={model_id}")
-if "Qwen2.5-VL" in model_id and ver < Version("4.49.0"):
-    raise SystemExit(
-        f"ERROR: {model_id} requires transformers>=4.49.0,<5 (found {ver}). "
-        "Upgrade inside .venv on login node with: pip install -U 'transformers>=4.49.0,<5' pillow"
-    )
+if "Qwen2.5-VL" in model_id:
+    if ver < Version("4.49.0"):
+        raise SystemExit(
+            f"ERROR: {model_id} requires transformers>=4.49.0,<5 (found {ver}). "
+            "Upgrade inside .venv on login node with: pip install -U 'transformers>=4.49.0,<5' pillow"
+        )
+    try:
+        import torchvision  # noqa: F401
+    except ImportError as err:
+        raise SystemExit(
+            f"ERROR: {model_id} AutoProcessor requires torchvision. "
+            "Install inside .venv on login node with: pip install --no-index torchvision"
+        ) from err
 
 path = snapshot_download(repo_id=model_id)
 print(f"Cached {model_id} -> {path}")

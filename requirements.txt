@@ -2,6 +2,7 @@ numpy>=1.24,<2
 scipy
 matplotlib
 torch
+torchvision
 transformers>=4.49,<5
 huggingface_hub
 pillow
