@@ -8,7 +8,7 @@ import os
 
 import numpy as np
 
-from envs import NONE_SUBGOAL
+from envs import NONE_SUBGOAL, get_max_steps
 from models import HierarchicalAgent
 
 
@@ -62,7 +62,7 @@ def calibrate_thresholds(
         prev_z = NONE_SUBGOAL
         active_z: str | None = None
         steps = 0
-        max_steps = env.spec.max_episode_steps or 220
+        max_steps = get_max_steps(env)
 
         while steps < max_steps:
             if active_z is not None and u.is_subgoal_achieved(active_z):

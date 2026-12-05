@@ -22,7 +22,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from envs import NONE_SUBGOAL, make_env  # noqa: E402
+from envs import NONE_SUBGOAL, get_max_steps, make_env  # noqa: E402
 from gate import GateThresholds  # noqa: E402
 from models import HierarchicalAgent  # noqa: E402
 
@@ -34,7 +34,7 @@ def collect_scores(env, agent, n_episodes: int, seed_offset: int) -> tuple[list,
     for ep in range(n_episodes):
         obs, _ = env.reset(seed=seed_offset + ep)
         prev_z, active_z, steps = NONE_SUBGOAL, None, 0
-        max_steps = env.spec.max_episode_steps or 220
+        max_steps = get_max_steps(env)
         while steps < max_steps:
             if active_z is not None and u.is_subgoal_achieved(active_z):
                 prev_z = active_z

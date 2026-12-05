@@ -13,7 +13,7 @@ import torch
 
 from attribution import evaluate_policy_attributed
 from collect_demos import build_chunks_within_subgoal
-from envs import NONE_SUBGOAL, make_env
+from envs import NONE_SUBGOAL, TASK_IDS, VARIANTS, get_max_steps, make_env
 from expert import LanguageOracle, ScriptedPickPlaceExpert
 from gate import GateThresholds
 from models import HierarchicalAgent
@@ -43,7 +43,7 @@ def counterfactual_would_fail(
     cu = cf_env.unwrapped
     cu.load_snapshot(snap)
     obs = cu.get_obs()
-    max_steps = cf_env.spec.max_episode_steps or 180
+    max_steps = get_max_steps(cf_env)
     steps = int(cu.elapsed_steps[0].item())
     active_z: str | None = None
 
@@ -153,7 +153,7 @@ def run_interaction_round(
 ) -> dict[str, float]:
     """Collect one round of interactive rollouts and aggregate supervision into Dh/Dl."""
     u = env.unwrapped
-    max_steps = env.spec.max_episode_steps or 180
+    max_steps = get_max_steps(env)
     spent = 0.0
     queries = 0
     cf_checks, cf_true_positives = 0, 0
@@ -226,7 +226,7 @@ def run_interaction_round(
                         cf_true_positives += 1
 
                 queries += 1
-                z_true, oracle_prev = u.oracle_subgoal()
+                z_true, _ = u.oracle_subgoal()
                 event = {
                     "episode": ep,
                     "step": steps,
@@ -293,7 +293,7 @@ def run_interaction_round(
                     # Action takeover (act, random_act, act_label).
                     event["action"] = "takeover"
                     if channel == "act_label":
-                        add_label(state, oracle_prev, z_true)
+                        add_label(state, prev_z, z_true)
                     takeover_z = z_true
 
                 if takeover_z is not None:
@@ -374,8 +374,8 @@ def run_interaction_round(
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--task", choices=["stack", "sort"], default="stack")
-    p.add_argument("--variant", choices=["semantic", "exec"], default="semantic")
+    p.add_argument("--task", choices=list(TASK_IDS.keys()), default="stack")
+    p.add_argument("--variant", choices=list(VARIANTS), default="semantic")
     p.add_argument("--channel", choices=CHANNELS, required=True)
     p.add_argument("--budget", type=float, default=100.0)
     p.add_argument("--lam", type=float, default=0.1)

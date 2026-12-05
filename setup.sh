@@ -112,10 +112,20 @@ log "[5/5] Warming ManiSkill3 & CLIP caches for offline compute nodes"
 export HF_HOME="${HF_HOME:-/scratch/${USER}/hf_cache}"
 mkdir -p "${HF_HOME}"
 python - <<'EOF'
-from envs import COLORS, BIN_COLORS, STACK_VOCAB, SORT_VOCAB, make_env
+from envs import (
+    BIN_COLORS,
+    CLEAR_STACK_VOCAB,
+    COLORS,
+    DRAWER_COLORS,
+    DRAWER_VOCAB,
+    SORT_VOCAB,
+    STACK_VOCAB,
+    TASK_IDS,
+    make_env,
+)
 from models import TextEncoder
 
-for task in ("stack", "sort"):
+for task in TASK_IDS:
     env = make_env(task, variant="semantic")
     env.reset(seed=0)
     env.close()
@@ -125,7 +135,10 @@ stack_g = [f"stack {b} on {a}, then {c} on {b}" for a in COLORS for b in COLORS 
 sort_g = [f"put {c1} cube in {b1} bin, then {c2} cube in {b2} bin"
           for c1 in COLORS for c2 in COLORS if c1 != c2
           for b1 in BIN_COLORS for b2 in BIN_COLORS if b1 != b2]
-enc.encode(STACK_VOCAB + SORT_VOCAB + stack_g + sort_g)
+drawer_g = [f"store {c1} cube in {d1} drawer, then stack {c2} on {c3}"
+            for c1 in COLORS for c2 in COLORS for c3 in COLORS if len({c1, c2, c3}) == 3
+            for d1 in DRAWER_COLORS]
+enc.encode(STACK_VOCAB + SORT_VOCAB + CLEAR_STACK_VOCAB + DRAWER_VOCAB + stack_g + sort_g + drawer_g)
 print(f"Setup verified (text_mode={enc.mode}, cached_phrases={len(enc._cache)}).")
 EOF
 echo "Done. Activate with: source .venv/bin/activate"
