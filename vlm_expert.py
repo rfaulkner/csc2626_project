@@ -139,30 +139,29 @@ def build_vlm_prompt(
     has_clear = any(z.startswith("clear ") for z in candidates)
     has_drawer = any("drawer" in z for z in candidates)
     view_desc = (
-        "The image shows two simultaneous views of the scene: "
-        "LEFT is a front 3/4 oblique view (best for vertical stacking and checking "
-        "whether a cube is gripped between the Panda fingers); "
-        "RIGHT is a top-down overhead view (best for XY layout and colored target bins)."
+        "You are given two simultaneous views of the scene: "
+        "the first (LEFT) is a front 3/4 oblique view (best for vertical height, stacking, and checking "
+        "whether a cube is lifted off the table between the Panda fingers); "
+        "the second (RIGHT) is a top-down overhead view (best for XY layout and colored target bins)."
         if num_views >= 2
-        else "The image shows a camera view of the tabletop manipulation scene."
+        else "You are given a camera view of the tabletop manipulation scene."
     )
     rule_lines = [
-        "Rules:",
-        "- Follow the instruction strictly in order: complete the first step before starting the second.",
-        "- A cube is HELD only if it is clamped between the robot's two gripper fingers.",
-        "- A placement/stack step is COMPLETE only if the cube rests squarely on its target AND is released.",
+        "Decision rules (follow strictly in order):",
+        "1. GRIPPER CHECK: A cube is HELD ONLY if it is visibly LIFTED IN THE AIR off the table and clamped tightly between the two closed gripper fingers. If all cubes are resting on the table or the fingers are open/empty (even if the gripper is hovering right above or touching a cube), then Held is `none`.",
+        "2. STEP 1 CHECK: Step 1 of the instruction is DONE only if its target cube is resting squarely on/in its target AND released from the gripper.",
+        "3. ACTIVE STEP: Work on Step 1 if Step 1 is NOT done; otherwise work on Step 2.",
     ]
     if has_clear:
         rule_lines.append(
-            "- If a required cube has a blocker cube stacked on top of it, first `pick <blocker> cube` and `clear <blocker> to table`."
+            "   - Blocker rule: If a cube needed for the active step has another cube resting on top of it, first `pick <blocker> cube`, then `clear <blocker> to table`."
         )
     if has_drawer:
         rule_lines.append(
-            "- To store a cube in a drawer: first `open <color> drawer` if closed, then `pick <cube> cube`, `put <cube> in <color> drawer`, and `close <color> drawer` before stacking."
+            "   - Drawer rule: To store a cube in a drawer, first `open <color> drawer` if closed, then `pick <cube> cube`, `put <cube> in <color> drawer`, and `close <color> drawer` before stacking."
         )
     rule_lines.extend([
-        "- If the next required cube is NOT currently held, choose `pick <color> cube`.",
-        "- If the next required cube IS currently held, choose the place/stack subgoal for that cube.",
+        "4. SUBGOAL RULE: For the active step, if its source cube IS currently held in the gripper, choose the place/stack/put subgoal for that cube; otherwise (if Held is `none` or the wrong cube), you MUST choose `pick <source_cube> cube`.",
     ])
     rules = "\n".join(rule_lines)
     choice_spec = (
@@ -172,9 +171,10 @@ def build_vlm_prompt(
     )
     if cot:
         fmt = (
-            "Respond in exactly 3 short lines:\n"
-            "Held: <color of cube gripped between fingers, or none>\n"
-            "Progress: <step 1 done? yes/no; step 2 done? yes/no>\n"
+            "Respond in exactly 4 short lines:\n"
+            "Held: none (or a single cube color: red, green, blue, yellow — never an option letter)\n"
+            "Step1Done: yes or no\n"
+            "NextSubgoal: <exact subgoal phrase from the list>\n"
             f"Choice: <{choice_spec}>"
         )
     else:
@@ -198,7 +198,16 @@ def parse_vlm_choice(raw_text: str, candidates: list[str]) -> tuple[str | None, 
     use_letters = len(candidates) <= len(OPTION_LETTERS)
     id_to_subgoal = {opt_ids[i]: candidates[i] for i in range(len(candidates))}
 
-    # 1. Explicit "Choice: X" pattern (tolerate markdown bold/brackets/punctuation).
+    # 1. Explicit "NextSubgoal: <exact candidate>" avoids letter-index slips in long vocabs.
+    sorted_cands = sorted(candidates, key=len, reverse=True)
+    next_matches = re.findall(r"nextsubgoal\s*[:=\-]\s*(.+)", raw_text, flags=re.IGNORECASE)
+    for nm in reversed(next_matches):
+        nm_lower = nm.strip().lower()
+        for z in sorted_cands:
+            if z.lower() in nm_lower:
+                return z, True
+
+    # 2. Explicit "Choice: X" pattern (tolerate markdown bold/brackets/punctuation).
     tok_pat = r"([A-Za-z])" if use_letters else r"(\d{1,2})"
     matches = re.findall(
         rf"choice\s*[:=\-]\s*[\*`\[\(\s]*{tok_pat}(?:\b|[\.\)\]\*`])",
@@ -210,9 +219,8 @@ def parse_vlm_choice(raw_text: str, candidates: list[str]) -> tuple[str | None, 
         if key in id_to_subgoal:
             return id_to_subgoal[key], True
 
-    # 2. Exact subgoal text match (prefer last line, then anywhere; longest phrase first).
+    # 3. Exact subgoal text match (prefer last line, then anywhere; longest phrase first).
     lines = [ln.strip() for ln in raw_text.strip().splitlines() if ln.strip()]
-    sorted_cands = sorted(candidates, key=len, reverse=True)
     if lines:
         last_lower = lines[-1].lower()
         for z in sorted_cands:
@@ -521,7 +529,7 @@ class VLMOracle:
         layout: str = "stitched",
         candidate_scope: str = "full",
         cot: bool = True,
-        max_new_tokens: int = 96,
+        max_new_tokens: int = 112,
         device: str | None = None,
         save_image_dir: str | None = None,
         save_max_images: int = 20,

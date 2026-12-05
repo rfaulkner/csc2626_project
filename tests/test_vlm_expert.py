@@ -118,8 +118,9 @@ class VLMExpertTest(unittest.TestCase):
     def test_parse_vlm_choice_formats(self):
         cands = ["pick red cube", "pick green cube", "stack red on green", "stack blue on red"]
         cases = [
-            ("Held: none\nProgress: step 1 no; step 2 no\nChoice: A", "pick red cube", True),
-            ("Held: red\nProgress: step 1 no\n**Choice:** [C]", "stack red on green", True),
+            ("Held: none\nStep1Done: no\nNextSubgoal: pick red cube\nChoice: A", "pick red cube", True),
+            ("Held: red\nStep1Done: no\nNextSubgoal: stack red on green\n**Choice:** [C]", "stack red on green", True),
+            ("Held: none\nStep1Done: no\nNextSubgoal: pick green cube\nChoice: Z", "pick green cube", True),
             ("The robot should execute stack blue on red now.", "stack blue on red", True),
             ("B.", "pick green cube", True),
             ("Choice: Z", None, False),
@@ -223,7 +224,7 @@ class VLMExpertTest(unittest.TestCase):
         self.assertIn("pick yellow cube", rel)
         self.assertIn("clear yellow to table", rel)
         prompt = build_vlm_prompt("stack red on green, then blue on red", rel, cot=True)
-        self.assertIn("blocker cube", prompt)
+        self.assertIn("Blocker rule", prompt)
 
     def test_openai_compat_backend_payload_and_url(self):
         be = OpenAICompatVLMBackend(
