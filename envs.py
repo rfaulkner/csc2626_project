@@ -911,9 +911,9 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
 
     vocab = DRAWER_VOCAB
     MAX_EPISODE_STEPS: int = 380
-    EXEC_HALF_SIZE: float = 0.014
-    EXEC_QPOS_NOISE: float = 0.10
-    EXEC_YAW_LIM: float = 0.55
+    EXEC_HALF_SIZE: float = 0.015
+    EXEC_QPOS_NOISE: float = 0.07
+    EXEC_YAW_LIM: float = 0.50
     MIXED_HALF_SIZE: float = 0.015
     MIXED_QPOS_NOISE: float = 0.07
     MIXED_YAW_LIM: float = 0.45
@@ -942,15 +942,15 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
         self._drawer_joint_idx: dict[str, int] = {"purple": 0, "orange": 1}
         variant = kwargs.get("variant", "semantic")
         if variant == "exec":
-            self.drawer_drop_tol = 0.046
+            self.drawer_drop_tol = 0.064
         elif variant == "mixed":
-            self.drawer_drop_tol = 0.052
+            self.drawer_drop_tol = 0.064
         else:
             self.drawer_drop_tol = 0.068
         super().__init__(*args, **kwargs)
         if self.is_exec:
-            self.push_prob = 0.045
-            self.push_vel = 0.075
+            self.push_prob = 0.035
+            self.push_vel = 0.065
         elif self.is_mixed:
             self.push_prob = 0.032
             self.push_vel = 0.062
@@ -1192,6 +1192,10 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
             "success": torch.tensor([s2], dtype=torch.bool, device=self.device),
         }
 
+    def _is_in_drawer_released(self, cube_c: str, drawer: str) -> bool:
+        """Geometry + released check without velocity gate so closing the drawer doesn't flicker."""
+        return self._is_in_drawer(cube_c, drawer, require_released=False) and not self.is_picked(cube_c)
+
     def oracle_subgoal(self) -> tuple[str, str]:
         z_star, prev_z, _ = resolve_drawer_organize_subgoal(
             self.store_pair,
@@ -1199,7 +1203,7 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
             self.grasped_color(),
             self.is_drawer_open,
             self.is_drawer_closed,
-            self._is_in_drawer,
+            self._is_in_drawer_released,
             self._is_on,
         )
         return z_star, prev_z
@@ -1211,7 +1215,7 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
             self.grasped_color(),
             self.is_drawer_open,
             self.is_drawer_closed,
-            self._is_in_drawer,
+            self._is_in_drawer_released,
             self._is_on,
         )
         return stage
