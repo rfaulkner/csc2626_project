@@ -70,8 +70,9 @@ for task in tasks:
 
         z_true, _ = u.oracle_subgoal()
         z_pred = oracle.query(env)
+        rb_used = getattr(u, "render_backend", None) or getattr(getattr(u, "backend", None), "render_backend", render_backend)
         print(
-            f"[VLM SMOKE] {task}/{variant} backend={u.render_backend} "
+            f"[VLM SMOKE] {task}/{variant} backend={rb_used} "
             f"g={u.instruction!r} | true={z_true!r} pred={z_pred!r} "
             f"match={z_pred == z_true} lat={oracle.last_meta['vlm_latency_s']:.3f}s"
         )
