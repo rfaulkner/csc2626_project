@@ -87,6 +87,7 @@ class ComplexTasksLogicTest(unittest.TestCase):
             "train_bc.py",
             "run_iil.py",
             "plot_results.py",
+            "tools/calibrate_complex_n.py",
             "tools/check_slot_gate.py",
             "tools/gate_scores.py",
         ):
@@ -322,6 +323,80 @@ class ComplexTasksLogicTest(unittest.TestCase):
         self.assertEqual(get_max_steps(_Env(None, None)), 380)
         self.assertEqual(get_max_steps(_Env(None, 340)), 340)
         self.assertEqual(get_max_steps(_Env(220, 380)), 220)
+
+    def test_slice_demo_dict_prefix(self):
+        demo_syms = _load_pure_symbols("collect_demos.py", {"slice_demo_dict"})
+        slice_demo_dict = demo_syms["slice_demo_dict"]
+
+        class _FakeTensor(list):
+            def clone(self):
+                return _FakeTensor(self)
+
+            def __getitem__(self, item):
+                res = super().__getitem__(item)
+                return _FakeTensor(res) if isinstance(item, slice) else res
+
+        raw = {
+            "task": "clear_stack",
+            "ep_lengths": [3, 4, 2],
+            "dh_states": _FakeTensor(range(9)),
+            "dh_instructions": [f"g{i}" for i in range(9)],
+            "dh_prev_idxs": _FakeTensor(range(9)),
+            "dh_target_idxs": _FakeTensor(range(9)),
+            "dl_states": _FakeTensor(range(9)),
+            "dl_z_idxs": _FakeTensor(range(9)),
+            "dl_chunks": _FakeTensor(range(9)),
+        }
+        sub = slice_demo_dict(raw, 2)
+        self.assertEqual(sub["ep_lengths"], [3, 4])
+        self.assertEqual(len(sub["dh_target_idxs"]), 7)
+        self.assertEqual(list(sub["dh_prev_idxs"]), list(range(7)))
+        with self.assertRaises(ValueError):
+            slice_demo_dict(raw, 4)
+
+    def test_trajectory_prev_z_includes_clear_subgoals(self):
+        # Verify the trajectory prev_z update rule used by collect_demos.py
+        # populates "clear <c> to table" as prev_z right after clearing a blocker.
+        resolve = ENV_SYMS["resolve_clear_stack_subgoal"]
+        none_subgoal = ENV_SYMS["NONE_SUBGOAL"]
+        order = ("green", "red", "blue")
+        on_map = {"yellow": "green"}
+        held = None
+        prev_z = none_subgoal
+        last_z = None
+        last_stage = -1
+        recorded: list[tuple[str, str]] = []
+
+        def is_on(top, bot):
+            return held != top and on_map.get(top) == bot
+
+        def blocker_above(base, ignore=None):
+            ignore = ignore or set()
+            return next((k for k, v in on_map.items() if v == base and k not in ignore and k != held), None)
+
+        def count_blockers(base, ignore=None):
+            return 1 if blocker_above(base, ignore=ignore) is not None else 0
+
+        for _ in range(12):
+            z_star, _, curr_stage = resolve(order, held, is_on, blocker_above, count_blockers)
+            if last_z is not None and z_star != last_z and curr_stage >= last_stage:
+                prev_z = last_z
+            recorded.append((prev_z, z_star))
+            if curr_stage == 10:
+                break
+            last_z, last_stage = z_star, curr_stage
+            parts = z_star.split()
+            if parts[0] == "pick":
+                held = parts[1]
+                on_map.pop(held, None)
+            elif parts[0] == "clear":
+                held = None
+            elif parts[0] == "stack":
+                on_map[parts[1]] = parts[3]
+                held = None
+
+        self.assertIn(("clear yellow to table", "pick red cube"), recorded)
+        self.assertIn(("stack red on green", "pick blue cube"), recorded)
 
 
 if __name__ == "__main__":

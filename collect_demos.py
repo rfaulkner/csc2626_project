@@ -56,17 +56,27 @@ def collect_demonstrations(
         attempts += 1
         expert.reset()
 
+        prev_z = NONE_SUBGOAL
+        last_z: str | None = None
+        last_stage = -1
         ep_s, ep_prev, ep_z, ep_act = [], [], [], []
         succeeded = False
         for _ in range(max_steps):
-            z_star, prev_z = u.oracle_subgoal()
+            z_star, _ = u.oracle_subgoal()
+            curr_stage = int(u.progress_stage()) if hasattr(u, "progress_stage") else 0
+            if last_z is not None and z_star != last_z and curr_stage >= last_stage:
+                prev_z = last_z
             act = expert.act(env, z_star)
             ep_s.append(obs[0].float().cpu())
             ep_prev.append(none_idx if prev_z == NONE_SUBGOAL else z_to_idx[prev_z])
             ep_z.append(z_to_idx[z_star])
             ep_act.append(act)
+            last_z = z_star
+            last_stage = curr_stage
 
             obs, _, term, trunc, info = env.step(act)
+            if u.is_subgoal_achieved(z_star):
+                prev_z = z_star
             if bool(info["success"][0].item()):
                 succeeded = True
                 break
@@ -106,6 +116,7 @@ def collect_demonstrations(
         "extra_state_dim": extra_state_dim,
         "max_clauses": max_clauses,
         "horizon": horizon,
+        "ep_lengths": ep_lengths,
         "dh_states": torch.cat(dh_states, dim=0),
         "dh_instructions": dh_instrs,
         "dh_prev_idxs": torch.tensor(dh_prev, dtype=torch.long),
@@ -114,6 +125,26 @@ def collect_demonstrations(
         "dl_z_idxs": torch.tensor(dl_z, dtype=torch.long),
         "dl_chunks": torch.cat(dl_chunks, dim=0),
     }
+
+
+def slice_demo_dict(raw: dict, num_demos: int) -> dict:
+    """Return a prefix view of `raw` containing the first `num_demos` episodes."""
+    ep_lengths = list(raw.get("ep_lengths") or [])
+    if not ep_lengths:
+        raise ValueError("Demo dict does not contain 'ep_lengths'; re-collect with updated collect_demos.py.")
+    if num_demos <= 0 or num_demos > len(ep_lengths):
+        raise ValueError(f"Requested num_demos={num_demos}, available={len(ep_lengths)}.")
+    n_steps = int(sum(ep_lengths[:num_demos]))
+    out = dict(raw)
+    out["ep_lengths"] = ep_lengths[:num_demos]
+    out["dh_states"] = raw["dh_states"][:n_steps].clone()
+    out["dh_instructions"] = list(raw["dh_instructions"][:n_steps])
+    out["dh_prev_idxs"] = raw["dh_prev_idxs"][:n_steps].clone()
+    out["dh_target_idxs"] = raw["dh_target_idxs"][:n_steps].clone()
+    out["dl_states"] = raw["dl_states"][:n_steps].clone()
+    out["dl_z_idxs"] = raw["dl_z_idxs"][:n_steps].clone()
+    out["dl_chunks"] = raw["dl_chunks"][:n_steps].clone()
+    return out
 
 
 def main():

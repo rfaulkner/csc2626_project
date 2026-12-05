@@ -229,7 +229,9 @@ class TextEncoder:
                     self._cache[t] = v
                 if self.cache_path:
                     os.makedirs(os.path.dirname(self.cache_path) or ".", exist_ok=True)
-                    torch.save(self._cache, self.cache_path)
+                    tmp_path = f"{self.cache_path}.{os.getpid()}.tmp"
+                    torch.save(self._cache, tmp_path)
+                    os.replace(tmp_path, self.cache_path)
             else:
                 for t in missing:
                     self._cache[t] = self._hash_embed(t)

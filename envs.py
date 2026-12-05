@@ -627,25 +627,30 @@ class ClearAndStackEnv(_MultiCubeBaseEnv):
 
     vocab = CLEAR_STACK_VOCAB
     MAX_EPISODE_STEPS: int = 380
+    EXEC_QPOS_NOISE: float = 0.09
+    EXEC_YAW_LIM: float = 0.50
+    MIXED_QPOS_NOISE: float = 0.07
+    MIXED_YAW_LIM: float = 0.45
     CLEAR_SPOTS: tuple[tuple[float, float], ...] = (
         (-0.04, -0.20),
         (-0.04, 0.20),
         (-0.13, -0.20),
         (-0.13, 0.20),
+        (0.05, -0.20),
+        (0.05, 0.20),
     )
 
     def __init__(self, *args, **kwargs):
         self.order: tuple[str, str, str] = ("green", "red", "blue")
         self.init_stacks: list[tuple[str, str]] = [("green", "yellow")]
         super().__init__(*args, **kwargs)
-        # Scale per-step push probability for the longer 6-8 subgoal horizon
-        # (~4 pushes/ep, matching OrderedStack-v0 exec's perturbation count).
+        # Scale per-step push probability for the longer 6-8 subgoal horizon.
         if self.is_exec:
-            self.push_prob = 0.020
-            self.push_vel = 0.048
+            self.push_prob = 0.032
+            self.push_vel = 0.062
         elif self.is_mixed:
-            self.push_prob = 0.018
-            self.push_vel = 0.048
+            self.push_prob = 0.025
+            self.push_vel = 0.055
 
     def _push_candidate_colors(self) -> tuple[str, ...]:
         return COLORS
@@ -691,7 +696,7 @@ class ClearAndStackEnv(_MultiCubeBaseEnv):
             if self.is_exec:
                 self.order = ("green", "red", "blue")
                 self.init_stacks = [("green", "yellow")]
-                x_range, y_range = (-0.11, 0.09), (-0.14, 0.14)
+                x_range, y_range = (-0.14, 0.10), (-0.21, 0.21)
                 yaw_lim = self.EXEC_YAW_LIM
             else:
                 perm = rng.choice(COLORS, size=4, replace=False)
@@ -714,7 +719,7 @@ class ClearAndStackEnv(_MultiCubeBaseEnv):
                     else:
                         self.init_stacks = [(c1, distractor), (c0, c2)]
                 if self.is_mixed:
-                    x_range, y_range = (-0.11, 0.09), (-0.14, 0.14)
+                    x_range, y_range = (-0.13, 0.10), (-0.19, 0.19)
                     yaw_lim = self.MIXED_YAW_LIM
                 else:
                     x_range, y_range = (-0.09, 0.09), (-0.14, 0.14)
@@ -906,6 +911,12 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
 
     vocab = DRAWER_VOCAB
     MAX_EPISODE_STEPS: int = 380
+    EXEC_HALF_SIZE: float = 0.014
+    EXEC_QPOS_NOISE: float = 0.10
+    EXEC_YAW_LIM: float = 0.55
+    MIXED_HALF_SIZE: float = 0.015
+    MIXED_QPOS_NOISE: float = 0.07
+    MIXED_YAW_LIM: float = 0.45
     slot_names: tuple[str, ...] = (
         *COLORS,
         "purple_handle",
@@ -930,6 +941,16 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
         self.init_open_drawers: dict[str, float] = {"purple": 0.0, "orange": 0.0}
         self._drawer_joint_idx: dict[str, int] = {"purple": 0, "orange": 1}
         super().__init__(*args, **kwargs)
+        if self.is_exec:
+            self.drawer_drop_tol = 0.046
+            self.push_prob = 0.045
+            self.push_vel = 0.075
+        elif self.is_mixed:
+            self.drawer_drop_tol = 0.052
+            self.push_prob = 0.032
+            self.push_vel = 0.062
+        else:
+            self.drawer_drop_tol = 0.068
 
     def _push_candidate_colors(self) -> tuple[str, ...]:
         return COLORS
@@ -1037,7 +1058,7 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
                 self.store_pair = ("red", "purple")
                 self.stack_pair = ("green", "blue")
                 self.init_open_drawers = {"purple": 0.0, "orange": 0.0}
-                self._sample_cube_poses(b, (-0.23, -0.09), (-0.22, 0.22), COLORS, radius_pad=0.018)
+                self._sample_cube_poses(b, (-0.27, -0.09), (-0.25, 0.25), COLORS, radius_pad=0.018)
             else:
                 perm = rng.choice(COLORS, size=3, replace=False)
                 c1, c2, c3 = str(perm[0]), str(perm[1]), str(perm[2])
@@ -1051,7 +1072,7 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
                 }
                 if self.is_mixed:
                     self._sample_cube_poses(
-                        b, (-0.23, -0.09), (-0.22, 0.22), COLORS, radius_pad=0.018
+                        b, (-0.27, -0.09), (-0.25, 0.25), COLORS, radius_pad=0.018
                     )
                 else:
                     self._sample_cube_poses(
@@ -1146,7 +1167,11 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
         dx = float(p[0].item()) - (self.CABINET_X - q)
         dy = float(p[1].item()) - self.DRAWER_Y[drawer]
         z = float(p[2].item())
-        if not (abs(dx) <= 0.068 and abs(dy) <= 0.068 and z <= self.FLOOR_TOP_Z + self.half_size_val + 0.015):
+        if not (
+            abs(dx) <= self.drawer_drop_tol
+            and abs(dy) <= self.drawer_drop_tol
+            and z <= self.FLOOR_TOP_Z + self.half_size_val + 0.015
+        ):
             return False
         if not require_released:
             return True

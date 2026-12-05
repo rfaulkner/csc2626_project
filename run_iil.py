@@ -225,7 +225,7 @@ def run_interaction_round(
                         cf_true_positives += 1
 
                 queries += 1
-                z_true, oracle_prev = u.oracle_subgoal()
+                z_true, _ = u.oracle_subgoal()
                 event = {
                     "episode": ep,
                     "step": steps,
@@ -278,7 +278,7 @@ def run_interaction_round(
                     # Action takeover (act, random_act, act_label).
                     event["action"] = "takeover"
                     if channel == "act_label":
-                        add_label(state, oracle_prev, z_true)
+                        add_label(state, prev_z, z_true)
                     takeover_z = z_true
 
                 if takeover_z is not None:
