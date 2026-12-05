@@ -17,10 +17,11 @@ source slurm/fir/common.sh
 
 readonly TASKS=(clear_stack clear_stack clear_stack drawer drawer drawer)
 readonly VARIANTS=(semantic exec mixed semantic exec mixed)
+readonly DEFAULT_DEMOS=(65 10 50 35 10 30)
 readonly IDX="${SLURM_ARRAY_TASK_ID:-0}"
 readonly TASK="${TASKS[${IDX}]}"
 readonly VARIANT="${VARIANTS[${IDX}]}"
-readonly NUM_DEMOS="${NUM_DEMOS:-80}"
+readonly NUM_DEMOS="${NUM_DEMOS:-${DEFAULT_DEMOS[${IDX}]}}"
 readonly N_SEEDS="${N_SEEDS:-5}"
 readonly DEMO_DIR="${DEMO_DIR:-${WORK}/data_complex}"
 readonly CKPT_DIR="${CKPT_ROOT:-${WORK}/checkpoints_complex}"

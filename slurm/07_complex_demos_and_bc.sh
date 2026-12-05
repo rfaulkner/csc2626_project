@@ -11,10 +11,10 @@
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
 
-# Killarney: Collect N=80 demos + train 5-seed BC checkpoints for
+# Killarney: Collect calibrated demos + train 5-seed BC checkpoints for
 # {clear_stack, drawer} x {semantic, exec, mixed}.
 # Pre-req on login node: bash setup.sh --keep-venv  (warms CLIP cache for new tasks)
-# Submit: sbatch slurm/07_complex_demos_and_bc.sh
+# Submit: sbatch --exclude=kn036 slurm/07_complex_demos_and_bc.sh
 
 set -euo pipefail
 
@@ -31,10 +31,13 @@ source .venv/bin/activate
 
 readonly TASKS=(clear_stack clear_stack clear_stack drawer drawer drawer)
 readonly VARIANTS=(semantic exec mixed semantic exec mixed)
+# Empirically calibrated per-variant demo counts (from 07a_calibrate_complex_n.sh)
+# targeting 30-60% BC headroom with clean semantic / exec / mixed failure regimes.
+readonly DEFAULT_DEMOS=(65 10 50 35 10 30)
 readonly IDX="${SLURM_ARRAY_TASK_ID:-0}"
 readonly TASK="${TASKS[${IDX}]}"
 readonly VARIANT="${VARIANTS[${IDX}]}"
-readonly NUM_DEMOS="${NUM_DEMOS:-80}"
+readonly NUM_DEMOS="${NUM_DEMOS:-${DEFAULT_DEMOS[${IDX}]}}"
 readonly SEEDS="${SEEDS:-0 1 2 3 4}"
 
 demos_file="data/demos_${TASK}_${VARIANT}.pt"
