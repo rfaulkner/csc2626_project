@@ -42,6 +42,9 @@ EXTRA_ARGS=()
 if [[ -n "${DATASET_DIR:-}" ]]; then
   EXTRA_ARGS+=(--dataset_dir "${DATASET_DIR}")
 fi
+if [[ "${VLM_COT:-1}" == "0" ]]; then
+  EXTRA_ARGS+=(--no-vlm_cot)
+fi
 
 python tools/eval_vlm_oracle.py \
   --ckpt_root "${CKPT_ROOT}" \

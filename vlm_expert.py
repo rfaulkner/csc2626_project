@@ -148,9 +148,9 @@ def build_vlm_prompt(
     )
     rule_lines = [
         "Decision rules (follow strictly in order):",
-        "1. GRIPPER CHECK: A cube is HELD ONLY if it is visibly LIFTED IN THE AIR off the table and clamped tightly between the two closed gripper fingers. If all cubes are resting on the table or the fingers are open/empty (even if the gripper is hovering right above or touching a cube), then Held is `none`.",
-        "2. STEP 1 CHECK: Step 1 of the instruction is DONE only if its target cube is resting squarely on/in its target AND released from the gripper.",
-        "3. ACTIVE STEP: Work on Step 1 if Step 1 is NOT done; otherwise work on Step 2.",
+        "1. GRIPPER CHECK: Look closely at the two gray Panda gripper fingers. A cube is HELD if a colored cube sits pinched between the closed fingers (either lifted above the table or grasped tightly at table level). If the fingers are open/empty with only empty space between them, Held is `none`.",
+        "2. STEP 1 CHECK: Look carefully at BOTH views to check whether Step 1 of the instruction is ALREADY completed (its cube is resting squarely on top of its target cube or inside its target colored bin, and released from the gripper).",
+        "3. ACTIVE STEP: Work on Step 1 if Step 1 is NOT done; otherwise move on to Step 2.",
     ]
     if has_clear:
         rule_lines.append(

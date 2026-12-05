@@ -74,7 +74,7 @@ def main():
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--dtype", choices=["bf16", "fp16"], default="bf16")
-    p.add_argument("--max_new_tokens", type=int, default=96)
+    p.add_argument("--max_new_tokens", type=int, default=112)
     p.add_argument("--device", default=None)
     args = p.parse_args()
 

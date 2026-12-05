@@ -80,12 +80,16 @@ queue() {
   "$@" &
 }
 
+readonly VLM_LAYOUT="${VLM_LAYOUT:-separate}"
+readonly VLM_COT_FLAG=$([[ "${VLM_COT:-1}" == "0" ]] && echo "--no-vlm_cot" || echo "--vlm_cot")
+
 run_vlm() {
   local ch="$1" lam="$2"
   # shellcheck disable=SC2086
   python run_iil.py \
     --task "${TASK}" --variant "${VARIANT}" --channel "${ch}" \
     --lang_supervisor vlm --vlm_model "${VLM_MODEL}" --vlm_url "${VLM_URL}" \
+    --vlm_layout "${VLM_LAYOUT}" ${VLM_COT_FLAG} \
     --vlm_candidate_scope "${SCOPE}" --render_backend "${RENDER_BACKEND:-auto}" \
     --budget "${BUDGET}" --lam "${lam}" --seed "${SEED}" \
     --bc_dir "${BC_DIR}" \
