@@ -39,7 +39,7 @@ def collect_gated_dataset(
     dataset_dir: str,
 ) -> list[dict]:
     """Roll out BC checkpoints and save rendered images + ground truth on gated queries."""
-    from envs import NONE_SUBGOAL, make_env
+    from envs import NONE_SUBGOAL, get_max_steps, make_env
     from gate import GateThresholds
     from models import HierarchicalAgent
 
@@ -61,7 +61,7 @@ def collect_gated_dataset(
             task, variant=variant, sim_backend=sim_backend, render_backend=render_backend
         )
         u = env.unwrapped
-        max_steps = env.spec.max_episode_steps or 220
+        max_steps = get_max_steps(env)
 
         collected = 0
         ep = 0
@@ -273,6 +273,16 @@ def main():
     p.add_argument("--out_dir", default="results/vlm_eval")
     p.add_argument("--vlm_model", default=DEFAULT_VLM_MODEL)
     p.add_argument("--vlm_url", default=None)
+    p.add_argument(
+        "--vlm_api_base",
+        default=None,
+        help="Optional OpenAI-compatible/Gemini API base URL.",
+    )
+    p.add_argument(
+        "--tasks_variants",
+        default="stack:semantic,stack:exec,sort:semantic,sort:exec",
+        help="Comma-separated task:variant pairs to capture (e.g. clear_stack:mixed,drawer:mixed).",
+    )
     p.add_argument("--vlm_views", default="front_view,top_view")
     p.add_argument("--vlm_layout", choices=["stitched", "separate"], default="stitched")
     p.add_argument("--vlm_candidate_scope", choices=["full", "relevant"], default="full")
@@ -294,10 +304,9 @@ def main():
 
         dev = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
         pairs = [
-            ("stack", "semantic"),
-            ("stack", "exec"),
-            ("sort", "semantic"),
-            ("sort", "exec"),
+            tuple(item.strip().split(":", 1))
+            for item in args.tasks_variants.split(",")
+            if ":" in item
         ]
         records = collect_gated_dataset(
             pairs,
@@ -320,6 +329,7 @@ def main():
         vocab=[],
         model_id=args.vlm_model,
         server_url=args.vlm_url,
+        api_base=args.vlm_api_base,
         views=views,
         layout=args.vlm_layout,
         candidate_scope=args.vlm_candidate_scope,

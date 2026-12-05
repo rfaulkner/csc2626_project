@@ -34,16 +34,20 @@ source .venv/bin/activate
 
 readonly VLM_MODEL="${VLM_MODEL:-Qwen/Qwen2.5-VL-7B-Instruct}"
 readonly RENDER_BACKEND="${RENDER_BACKEND:-auto}"
+readonly SMOKE_TASKS="${SMOKE_TASKS:-stack,sort,clear_stack,drawer}"
+readonly SMOKE_VARIANTS="${SMOKE_VARIANTS:-semantic,exec}"
 readonly OUT_DIR="${OUT_DIR:-results/vlm_smoke/${SLURM_JOB_ID:-local}}"
 mkdir -p "${OUT_DIR}"
 
-python - "${VLM_MODEL}" "${RENDER_BACKEND}" "${OUT_DIR}" <<'EOF'
+python - "${VLM_MODEL}" "${RENDER_BACKEND}" "${OUT_DIR}" "${SMOKE_TASKS}" "${SMOKE_VARIANTS}" <<'EOF'
 import os
 import sys
 from envs import make_env
 from vlm_expert import VLMOracle, compose_views_image
 
-model_id, render_backend, out_dir = sys.argv[1], sys.argv[2], sys.argv[3]
+model_id, render_backend, out_dir, tasks_s, vars_s = sys.argv[1:6]
+tasks = [t.strip() for t in tasks_s.split(",") if t.strip()]
+variants = [v.strip() for v in vars_s.split(",") if v.strip()]
 oracle = VLMOracle(
     vocab=[],
     model_id=model_id,
@@ -52,11 +56,11 @@ oracle = VLMOracle(
     candidate_scope="full",
     cot=True,
     save_image_dir=out_dir,
-    save_max_images=16,
+    save_max_images=24,
 )
 
-for task in ("stack", "sort"):
-    for variant in ("semantic", "exec"):
+for task in tasks:
+    for variant in variants:
         env = make_env(task, variant=variant, render_backend=render_backend)
         u = env.unwrapped
         env.reset(seed=0)

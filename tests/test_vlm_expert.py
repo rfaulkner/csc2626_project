@@ -21,6 +21,7 @@ sys.path.insert(0, REPO_ROOT)
 
 from vlm_expert import (  # noqa: E402
     HTTPVLMBackend,
+    OpenAICompatVLMBackend,
     VLMOracle,
     build_vlm_prompt,
     compose_views_image,
@@ -182,6 +183,62 @@ class VLMExpertTest(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_drawer_28_vocab_numeric_ids_and_rules(self):
+        colors = ("red", "green", "blue", "yellow")
+        drawers = ("purple", "orange")
+        drawer_vocab = (
+            [f"open {d} drawer" for d in drawers]
+            + [f"close {d} drawer" for d in drawers]
+            + [f"pick {c} cube" for c in colors]
+            + [f"put {c} in {d} drawer" for c in colors for d in drawers]
+            + [f"stack {a} on {b}" for a in colors for b in colors if a != b]
+        )
+        self.assertEqual(len(drawer_vocab), 28)
+        prompt = build_vlm_prompt(
+            "store red cube in purple drawer, then stack green on blue",
+            drawer_vocab,
+            num_views=2,
+            cot=True,
+        )
+        self.assertIn("1. open purple drawer", prompt)
+        self.assertIn("28. stack yellow on blue", prompt)
+        self.assertIn("Choice: <single integer 1-28>", prompt)
+        self.assertIn("open <color> drawer", prompt)
+
+        self.assertEqual(
+            parse_vlm_choice("Held: none\nProgress: no\nChoice: 1", drawer_vocab),
+            ("open purple drawer", True),
+        )
+        self.assertEqual(
+            parse_vlm_choice("Held: yellow\nProgress: step 1 yes\n**Choice:** [28]", drawer_vocab),
+            ("stack yellow on blue", True),
+        )
+        self.assertEqual(parse_vlm_choice("14.", drawer_vocab), (drawer_vocab[13], True))
+        self.assertEqual(parse_vlm_choice("Choice: 29", drawer_vocab), (None, False))
+
+    def test_clear_stack_relevant_candidates_preserve_blocker_picks(self):
+        clear_vocab = STACK_VOCAB + [f"clear {c} to table" for c in ("red", "green", "blue", "yellow")]
+        rel = select_candidates(clear_vocab, "stack red on green, then blue on red", scope="relevant")
+        self.assertIn("pick yellow cube", rel)
+        self.assertIn("clear yellow to table", rel)
+        prompt = build_vlm_prompt("stack red on green, then blue on red", rel, cot=True)
+        self.assertIn("blocker cube", prompt)
+
+    def test_openai_compat_backend_payload_and_url(self):
+        be = OpenAICompatVLMBackend(
+            model_id="gemini-2.5-flash",
+            api_base="https://example.invalid/v1",
+            api_key="test-key",
+        )
+        self.assertEqual(be.url, "https://example.invalid/v1/chat/completions")
+        img = Image.fromarray(np.zeros((32, 32, 3), dtype=np.uint8))
+        payload = be.build_payload([img], "hello")
+        self.assertEqual(payload["model"], "gemini-2.5-flash")
+        content = payload["messages"][0]["content"]
+        self.assertEqual(content[0]["type"], "image_url")
+        self.assertTrue(content[0]["image_url"]["url"].startswith("data:image/png;base64,"))
+        self.assertEqual(content[1], {"type": "text", "text": "hello"})
 
 
 if __name__ == "__main__":

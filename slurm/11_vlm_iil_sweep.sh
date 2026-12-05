@@ -25,6 +25,8 @@ mkdir -p slurm/output results
 
 export HF_HOME="${HF_HOME:-/scratch/${USER}/hf_cache}"
 export HF_HUB_OFFLINE=1
+export NO_PROXY="127.0.0.1,localhost"
+export no_proxy="127.0.0.1,localhost"
 export OMP_NUM_THREADS=1
 export MKL_NUM_THREADS=1
 export PYTHONUNBUFFERED=1

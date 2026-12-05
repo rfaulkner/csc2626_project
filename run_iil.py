@@ -431,6 +431,11 @@ def main():
         help="Optional shared local VLM server URL (e.g. http://127.0.0.1:8765).",
     )
     p.add_argument(
+        "--vlm_api_base",
+        default=None,
+        help="Optional OpenAI-compatible/Gemini API base URL (uses VLM_API_KEY/OPENAI_API_KEY/GEMINI_API_KEY).",
+    )
+    p.add_argument(
         "--vlm_views",
         default="front_view,top_view",
         help="Comma-separated human render camera views for VLM.",
@@ -544,6 +549,7 @@ def main():
             agent.vocab,
             model_id=args.vlm_model,
             server_url=args.vlm_url,
+            api_base=args.vlm_api_base,
             views=vlm_views,
             layout=args.vlm_layout,
             candidate_scope=args.vlm_candidate_scope,

@@ -629,9 +629,13 @@ def plot_vlm_comparison(summary_by_key: dict, out_dir: str):
     settings = sorted({(k[0], k[2], k[3]) for k in summary_by_key if is_vlm_channel(k[4])})
     compare = ("bc", "lang", "lang@vlm", "route", "route@vlm", "act")
     for task, lam, budget in settings:
-        fig, axes = plt.subplots(1, 2, figsize=(9.4, 3.6), sharey=True)
+        variants = _ordered_variants(
+            {k[1] for k in summary_by_key if k[0] == task and k[2] == lam and k[3] == budget}
+        )
+        fig, axes = plt.subplots(1, len(variants), figsize=(4.7 * len(variants), 3.6), sharey=True)
+        axes_list = [axes] if len(variants) == 1 else list(axes)
         any_bars = False
-        for ax, variant in zip(axes, ("semantic", "exec")):
+        for ax, variant in zip(axes_list, variants):
             labels, means, err_lo, err_hi = [], [], [], []
             for ch in compare:
                 row = summary_by_key.get((task, variant, lam, budget, ch))
@@ -652,7 +656,7 @@ def plot_vlm_comparison(summary_by_key: dict, out_dir: str):
             ax.set_ylim(0.0, 1.02)
             ax.grid(True, axis="y", alpha=0.3)
         if any_bars:
-            axes[0].set_ylabel("Final Success (Mean ± 95% CI)")
+            axes_list[0].set_ylabel("Final Success (Mean ± 95% CI)")
             fig.tight_layout()
             fig.savefig(
                 os.path.join(out_dir, f"vlm_comparison_{task}_lam{lam:g}_B{budget:g}.png"),

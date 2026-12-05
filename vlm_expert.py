@@ -93,13 +93,15 @@ def select_candidates(
         raise ValueError(f"Unknown candidate scope: {scope!r}")
 
     instr_words = set(instruction.replace(",", " ").lower().split())
+    has_clear = any(z.lower().startswith("clear ") for z in vocab)
     filtered: list[str] = []
     for z in vocab:
         parts = z.lower().split()
         if not parts:
             continue
         if parts[0] == "pick" and len(parts) >= 2:
-            if parts[1] in instr_words:
+            # When clearing blockers is possible, any cube color may be a blocker.
+            if has_clear or parts[1] in instr_words:
                 filtered.append(z)
         elif parts[0] == "stack" and len(parts) >= 4:
             if parts[1] in instr_words and parts[3] in instr_words:
@@ -113,6 +115,13 @@ def select_candidates(
     return filtered if filtered else list(vocab)
 
 
+def _option_ids(n: int) -> tuple[str, ...]:
+    """Use A-Z for <=26 options and 1-based numbers for >26 (e.g. 28-subgoal drawer vocab)."""
+    if n <= len(OPTION_LETTERS):
+        return OPTION_LETTERS[:n]
+    return tuple(str(i + 1) for i in range(n))
+
+
 def build_vlm_prompt(
     instruction: str,
     candidates: list[str],
@@ -120,13 +129,15 @@ def build_vlm_prompt(
     cot: bool = True,
 ) -> str:
     """Build a structured multiple-choice supervision prompt (zero privileged state)."""
-    if len(candidates) > len(OPTION_LETTERS):
-        raise ValueError(
-            f"Too many candidates ({len(candidates)}) for single-letter options (max 26)."
-        )
+    if not candidates:
+        raise ValueError("Candidate subgoal list must be non-empty.")
+    opt_ids = _option_ids(len(candidates))
+    use_letters = len(candidates) <= len(OPTION_LETTERS)
     options_block = "\n".join(
-        f"{OPTION_LETTERS[i]}. {z}" for i, z in enumerate(candidates)
+        f"{opt_ids[i]}. {z}" for i, z in enumerate(candidates)
     )
+    has_clear = any(z.startswith("clear ") for z in candidates)
+    has_drawer = any("drawer" in z for z in candidates)
     view_desc = (
         "The image shows two simultaneous views of the scene: "
         "LEFT is a front 3/4 oblique view (best for vertical stacking and checking "
@@ -135,23 +146,39 @@ def build_vlm_prompt(
         if num_views >= 2
         else "The image shows a camera view of the tabletop manipulation scene."
     )
-    rules = (
-        "Rules:\n"
-        "- Follow the instruction strictly in order: complete the first step before starting the second.\n"
-        "- A cube is HELD only if it is clamped between the robot's two gripper fingers.\n"
-        "- A placement/stack step is COMPLETE only if the cube rests squarely on its target AND is released.\n"
-        "- If the next required cube is NOT currently held, choose `pick <color> cube`.\n"
-        "- If the next required cube IS currently held, choose the place/stack subgoal for that cube."
+    rule_lines = [
+        "Rules:",
+        "- Follow the instruction strictly in order: complete the first step before starting the second.",
+        "- A cube is HELD only if it is clamped between the robot's two gripper fingers.",
+        "- A placement/stack step is COMPLETE only if the cube rests squarely on its target AND is released.",
+    ]
+    if has_clear:
+        rule_lines.append(
+            "- If a required cube has a blocker cube stacked on top of it, first `pick <blocker> cube` and `clear <blocker> to table`."
+        )
+    if has_drawer:
+        rule_lines.append(
+            "- To store a cube in a drawer: first `open <color> drawer` if closed, then `pick <cube> cube`, `put <cube> in <color> drawer`, and `close <color> drawer` before stacking."
+        )
+    rule_lines.extend([
+        "- If the next required cube is NOT currently held, choose `pick <color> cube`.",
+        "- If the next required cube IS currently held, choose the place/stack subgoal for that cube.",
+    ])
+    rules = "\n".join(rule_lines)
+    choice_spec = (
+        f"single letter {opt_ids[0]}-{opt_ids[-1]}"
+        if use_letters
+        else f"single integer {opt_ids[0]}-{opt_ids[-1]}"
     )
     if cot:
         fmt = (
             "Respond in exactly 3 short lines:\n"
             "Held: <color of cube gripped between fingers, or none>\n"
             "Progress: <step 1 done? yes/no; step 2 done? yes/no>\n"
-            f"Choice: <single letter A-{OPTION_LETTERS[len(candidates) - 1]}>"
+            f"Choice: <{choice_spec}>"
         )
     else:
-        fmt = f"Respond with ONLY one line:\nChoice: <single letter A-{OPTION_LETTERS[len(candidates) - 1]}>"
+        fmt = f"Respond with ONLY one line:\nChoice: <{choice_spec}>"
 
     return (
         f"You are supervising a Panda robot arm on a tabletop task.\n"
@@ -167,20 +194,21 @@ def parse_vlm_choice(raw_text: str, candidates: list[str]) -> tuple[str | None, 
     """Parse VLM output into a candidate subgoal; returns (subgoal_or_None, parse_ok)."""
     if not raw_text or not candidates:
         return None, False
-    n = len(candidates)
-    valid_letters = OPTION_LETTERS[:n]
-    letter_to_subgoal = {valid_letters[i]: candidates[i] for i in range(n)}
+    opt_ids = _option_ids(len(candidates))
+    use_letters = len(candidates) <= len(OPTION_LETTERS)
+    id_to_subgoal = {opt_ids[i]: candidates[i] for i in range(len(candidates))}
 
     # 1. Explicit "Choice: X" pattern (tolerate markdown bold/brackets/punctuation).
+    tok_pat = r"([A-Za-z])" if use_letters else r"(\d{1,2})"
     matches = re.findall(
-        r"choice\s*[:=\-]\s*[\*`\[\(\s]*([A-Za-z])(?:\b|[\.\)\]\*`])",
+        rf"choice\s*[:=\-]\s*[\*`\[\(\s]*{tok_pat}(?:\b|[\.\)\]\*`])",
         raw_text,
         flags=re.IGNORECASE,
     )
     for m in reversed(matches):
-        key = m.upper()
-        if key in letter_to_subgoal:
-            return letter_to_subgoal[key], True
+        key = m.upper() if use_letters else str(int(m))
+        if key in id_to_subgoal:
+            return id_to_subgoal[key], True
 
     # 2. Exact subgoal text match (prefer last line, then anywhere; longest phrase first).
     lines = [ln.strip() for ln in raw_text.strip().splitlines() if ln.strip()]
@@ -190,10 +218,12 @@ def parse_vlm_choice(raw_text: str, candidates: list[str]) -> tuple[str | None, 
         for z in sorted_cands:
             if z.lower() in last_lower:
                 return z, True
-        # Bare single option letter on final line (e.g. "B" or "B.").
-        bare = re.fullmatch(r"[\*`\[\(\s]*([A-Za-z])[\.\)\]\*`\s]*", lines[-1])
-        if bare and bare.group(1).upper() in letter_to_subgoal:
-            return letter_to_subgoal[bare.group(1).upper()], True
+        # Bare option ID on final line (e.g. "B", "B.", "14", "14.").
+        bare = re.fullmatch(rf"[\*`\[\(\s]*{tok_pat}[\.\)\]\*`\s]*", lines[-1])
+        if bare:
+            key = bare.group(1).upper() if use_letters else str(int(bare.group(1)))
+            if key in id_to_subgoal:
+                return id_to_subgoal[key], True
 
     full_lower = raw_text.lower()
     for z in sorted_cands:
@@ -296,17 +326,17 @@ class LocalHFVLMBackend:
     def _logprob_tiebreak(
         self, images: list[Image.Image], prompt: str, candidates: list[str]
     ) -> str:
-        """Single forward pass over single-letter option IDs when free generation fails."""
+        """Single forward pass over option IDs when free generation fails."""
         torch = self._torch
         tokenizer = getattr(self.processor, "tokenizer", self.processor)
+        opt_ids = _option_ids(len(candidates))
         inputs = self._build_inputs(images, prompt, assistant_prefix="Choice: ")
         with torch.inference_mode():
             logits = self.model(**inputs).logits[0, -1]
         best_idx = 0
         best_score = float("-inf")
-        for i in range(len(candidates)):
-            letter = OPTION_LETTERS[i]
-            toks = tokenizer.encode(letter, add_special_tokens=False)
+        for i, opt in enumerate(opt_ids):
+            toks = tokenizer.encode(opt, add_special_tokens=False)
             if not toks:
                 continue
             score = float(logits[toks[0]].item())
@@ -353,6 +383,13 @@ class HTTPVLMBackend:
     def __init__(self, url: str, timeout: float = 120.0):
         self.url = url.rstrip("/") + "/predict"
         self.timeout = float(timeout)
+        # Bypass environment HTTP proxies for local loopback VLM servers.
+        is_local = any(h in self.url for h in ("127.0.0.1", "localhost", "[::1]"))
+        self._opener = (
+            urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            if is_local
+            else urllib.request.build_opener()
+        )
 
     def predict(
         self, images: list[Image.Image], prompt: str, candidates: list[str]
@@ -376,11 +413,79 @@ class HTTPVLMBackend:
             method="POST",
         )
         t0 = time.perf_counter()
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+        with self._opener.open(req, timeout=self.timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         if "latency_s" not in data:
             data["latency_s"] = round(time.perf_counter() - t0, 4)
         return data
+
+
+class OpenAICompatVLMBackend:
+    """Optional API backend for OpenAI-compatible or Gemini OpenAI-compat endpoints."""
+
+    def __init__(
+        self,
+        model_id: str,
+        api_base: str,
+        api_key: str | None = None,
+        max_new_tokens: int = 96,
+        timeout: float = 60.0,
+    ):
+        self.model_id = model_id
+        base = api_base.rstrip("/")
+        self.url = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
+        self.api_key = (
+            api_key
+            or os.environ.get("VLM_API_KEY")
+            or os.environ.get("OPENAI_API_KEY")
+            or os.environ.get("GEMINI_API_KEY")
+            or ""
+        )
+        self.max_new_tokens = int(max_new_tokens)
+        self.timeout = float(timeout)
+
+    def build_payload(self, images: list[Image.Image], prompt: str) -> dict[str, Any]:
+        content: list[dict[str, Any]] = []
+        for img in images:
+            buf = io.BytesIO()
+            img.save(buf, format="PNG")
+            b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+            content.append(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:image/png;base64,{b64}"},
+                }
+            )
+        content.append({"type": "text", "text": prompt})
+        return {
+            "model": self.model_id,
+            "messages": [{"role": "user", "content": content}],
+            "temperature": 0.0,
+            "max_tokens": self.max_new_tokens,
+        }
+
+    def predict(
+        self, images: list[Image.Image], prompt: str, candidates: list[str]
+    ) -> dict[str, Any]:
+        payload = json.dumps(self.build_payload(images, prompt)).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        req = urllib.request.Request(
+            self.url, data=payload, headers=headers, method="POST"
+        )
+        t0 = time.perf_counter()
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        latency = time.perf_counter() - t0
+        raw_text = str(data["choices"][0]["message"]["content"]).strip()
+        subgoal, parse_ok = parse_vlm_choice(raw_text, candidates)
+        return {
+            "subgoal": subgoal or candidates[0],
+            "raw_text": raw_text,
+            "parse_ok": parse_ok,
+            "latency_s": round(latency, 4),
+        }
 
 
 @dataclass
@@ -410,6 +515,8 @@ class VLMOracle:
         backend: Any = None,
         model_id: str = DEFAULT_VLM_MODEL,
         server_url: str | None = None,
+        api_base: str | None = None,
+        api_key: str | None = None,
         views: tuple[str, ...] = ("front_view", "top_view"),
         layout: str = "stitched",
         candidate_scope: str = "full",
@@ -434,6 +541,13 @@ class VLMOracle:
             self.backend = backend
         elif server_url:
             self.backend = HTTPVLMBackend(server_url)
+        elif api_base:
+            self.backend = OpenAICompatVLMBackend(
+                model_id=model_id,
+                api_base=api_base,
+                api_key=api_key,
+                max_new_tokens=max_new_tokens if cot else 16,
+            )
         else:
             self.backend = LocalHFVLMBackend(
                 model_id=model_id,

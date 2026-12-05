@@ -90,6 +90,10 @@ class _MultiCubeBaseEnv(BaseEnv):
     MIXED_HALF_SIZE: float = 0.017
     MIXED_QPOS_NOISE: float = 0.04
     MIXED_YAW_LIM: float = 0.30
+    FRONT_VIEW_EYE: tuple[float, float, float] = (0.46, 0.26, 0.38)
+    FRONT_VIEW_TARGET: tuple[float, float, float] = (-0.02, 0.0, 0.05)
+    TOP_VIEW_EYE: tuple[float, float, float] = (0.04, 0.0, 0.56)
+    TOP_VIEW_TARGET: tuple[float, float, float] = (0.01, 0.0, 0.02)
 
     def __init__(
         self,
@@ -126,10 +130,10 @@ class _MultiCubeBaseEnv(BaseEnv):
     def _default_human_render_camera_configs(self):
         """Dual-view cameras rendered on demand for the VLM supervisor (not in state obs)."""
         front_pose = sapien_utils.look_at(
-            eye=[0.46, 0.26, 0.38], target=[-0.02, 0.0, 0.05]
+            eye=list(self.FRONT_VIEW_EYE), target=list(self.FRONT_VIEW_TARGET)
         )
         top_pose = sapien_utils.look_at(
-            eye=[0.04, 0.0, 0.56], target=[0.01, 0.0, 0.02]
+            eye=list(self.TOP_VIEW_EYE), target=list(self.TOP_VIEW_TARGET)
         )
         return [
             CameraConfig(
@@ -986,6 +990,11 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
     MIXED_HALF_SIZE: float = 0.015
     MIXED_QPOS_NOISE: float = 0.07
     MIXED_YAW_LIM: float = 0.45
+    # View drawers from the robot (-X) front-side so colored fronts/handles are visible.
+    FRONT_VIEW_EYE: tuple[float, float, float] = (-0.36, 0.44, 0.42)
+    FRONT_VIEW_TARGET: tuple[float, float, float] = (0.02, 0.0, 0.06)
+    TOP_VIEW_EYE: tuple[float, float, float] = (-0.02, 0.0, 0.68)
+    TOP_VIEW_TARGET: tuple[float, float, float] = (-0.02, 0.0, 0.02)
     slot_names: tuple[str, ...] = (
         *COLORS,
         "purple_handle",
