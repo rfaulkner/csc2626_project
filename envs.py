@@ -940,17 +940,20 @@ class DrawerOrganizeEnv(_MultiCubeBaseEnv):
         self.stack_pair: tuple[str, str] = ("green", "blue")
         self.init_open_drawers: dict[str, float] = {"purple": 0.0, "orange": 0.0}
         self._drawer_joint_idx: dict[str, int] = {"purple": 0, "orange": 1}
+        variant = kwargs.get("variant", "semantic")
+        if variant == "exec":
+            self.drawer_drop_tol = 0.046
+        elif variant == "mixed":
+            self.drawer_drop_tol = 0.052
+        else:
+            self.drawer_drop_tol = 0.068
         super().__init__(*args, **kwargs)
         if self.is_exec:
-            self.drawer_drop_tol = 0.046
             self.push_prob = 0.045
             self.push_vel = 0.075
         elif self.is_mixed:
-            self.drawer_drop_tol = 0.052
             self.push_prob = 0.032
             self.push_vel = 0.062
-        else:
-            self.drawer_drop_tol = 0.068
 
     def _push_candidate_colors(self) -> tuple[str, ...]:
         return COLORS
