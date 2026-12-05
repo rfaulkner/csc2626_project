@@ -364,7 +364,7 @@ class ComplexTasksLogicTest(unittest.TestCase):
         held = None
         prev_z = none_subgoal
         last_z = None
-        last_stage = -1
+        best_stage = -1
         recorded: list[tuple[str, str]] = []
 
         def is_on(top, bot):
@@ -379,12 +379,12 @@ class ComplexTasksLogicTest(unittest.TestCase):
 
         for _ in range(12):
             z_star, _, curr_stage = resolve(order, held, is_on, blocker_above, count_blockers)
-            if last_z is not None and z_star != last_z and curr_stage >= last_stage:
+            if last_z is not None and z_star != last_z and curr_stage > best_stage:
                 prev_z = last_z
             recorded.append((prev_z, z_star))
             if curr_stage == 10:
                 break
-            last_z, last_stage = z_star, curr_stage
+            last_z, best_stage = z_star, max(best_stage, curr_stage)
             parts = z_star.split()
             if parts[0] == "pick":
                 held = parts[1]
@@ -397,6 +397,31 @@ class ComplexTasksLogicTest(unittest.TestCase):
 
         self.assertIn(("clear yellow to table", "pick red cube"), recorded)
         self.assertIn(("stack red on green", "pick blue cube"), recorded)
+
+    def test_trajectory_prev_z_immune_to_stage_flicker(self):
+        # Transient stage regression (e.g. 3 -> 0 -> 3) must not overwrite prev_z with
+        # the regressed subgoal when recovering back to stage 3.
+        seq = [
+            ("open purple drawer", 0),
+            ("pick red cube", 1),
+            ("put red in purple drawer", 2),
+            ("close purple drawer", 3),
+            ("open purple drawer", 0),   # transient flicker
+            ("close purple drawer", 3),  # recovery back to stage 3
+            ("pick green cube", 4),
+        ]
+        prev_z = ENV_SYMS["NONE_SUBGOAL"]
+        last_z = None
+        best_stage = -1
+        recorded = []
+        for z_star, curr_stage in seq:
+            if last_z is not None and z_star != last_z and curr_stage > best_stage:
+                prev_z = last_z
+            recorded.append((prev_z, z_star))
+            last_z = z_star
+            best_stage = max(best_stage, curr_stage)
+        self.assertEqual(recorded[5], ("put red in purple drawer", "close purple drawer"))
+        self.assertEqual(recorded[6], ("close purple drawer", "pick green cube"))
 
 
 if __name__ == "__main__":

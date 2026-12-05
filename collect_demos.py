@@ -58,13 +58,13 @@ def collect_demonstrations(
 
         prev_z = NONE_SUBGOAL
         last_z: str | None = None
-        last_stage = -1
+        best_stage = -1
         ep_s, ep_prev, ep_z, ep_act = [], [], [], []
         succeeded = False
         for _ in range(max_steps):
             z_star, _ = u.oracle_subgoal()
             curr_stage = int(u.progress_stage()) if hasattr(u, "progress_stage") else 0
-            if last_z is not None and z_star != last_z and curr_stage >= last_stage:
+            if last_z is not None and z_star != last_z and curr_stage > best_stage:
                 prev_z = last_z
             act = expert.act(env, z_star)
             ep_s.append(obs[0].float().cpu())
@@ -72,7 +72,7 @@ def collect_demonstrations(
             ep_z.append(z_to_idx[z_star])
             ep_act.append(act)
             last_z = z_star
-            last_stage = curr_stage
+            best_stage = max(best_stage, curr_stage)
 
             obs, _, term, trunc, info = env.step(act)
             if u.is_subgoal_achieved(z_star):
