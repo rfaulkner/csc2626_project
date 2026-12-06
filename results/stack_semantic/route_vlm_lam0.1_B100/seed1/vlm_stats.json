@@ -1,0 +1,6 @@
+{
+  "vlm_queries": 84,
+  "vlm_acc": 0.1429,
+  "vlm_parse_fail_rate": 0.0,
+  "vlm_mean_latency_s": 0.8155
+}

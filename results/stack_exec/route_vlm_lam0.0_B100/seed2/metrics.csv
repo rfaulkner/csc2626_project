@@ -1,0 +1,7 @@
+task,variant,channel,supervisor,lam,budget,oracle_noise,seed,round,cum_cost,queries,query_precision,success,semantic_fail_rate,exec_fail_rate,sem_fail_div,exec_fail_div,sem_fail_cf,exec_fail_cf,cf_n,cf_div_agree,dh_size,dl_size
+stack,exec,route,vlm:Qwen2.5-VL-7B-Instruct,0.0,100.0,0.0,2,0,0.0,0,nan,0.36,0.33,0.31,0.0,0.64,0.34,0.3,64,0.46875,6998,6998
+stack,exec,route,vlm:Qwen2.5-VL-7B-Instruct,0.0,100.0,0.0,2,1,9.0,7,1.0,0.32,0.6,0.08,0.0,0.68,nan,nan,0,nan,7005,7044
+stack,exec,route,vlm:Qwen2.5-VL-7B-Instruct,0.0,100.0,0.0,2,2,26.0,24,1.0,0.3,0.4,0.3,0.0,0.7,nan,nan,0,nan,7022,7044
+stack,exec,route,vlm:Qwen2.5-VL-7B-Instruct,0.0,100.0,0.0,2,3,46.0,39,0.75,0.4,0.4,0.2,0.04,0.56,nan,nan,0,nan,7037,7127
+stack,exec,route,vlm:Qwen2.5-VL-7B-Instruct,0.0,100.0,0.0,2,4,66.0,54,0.75,0.54,0.38,0.08,0.06,0.4,nan,nan,0,nan,7052,7252
+stack,exec,route,vlm:Qwen2.5-VL-7B-Instruct,0.0,100.0,0.0,2,5,86.0,69,0.25,0.46,0.43,0.11,0.14,0.4,0.32,0.22,54,0.48148148148148145,7067,7404
