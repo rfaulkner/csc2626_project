@@ -1,0 +1,1 @@
+{"success": 0.25, "semantic_fail_rate": 0.66, "exec_fail_rate": 0.09, "sem_fail_div": 0.65, "exec_fail_div": 0.1, "sem_fail_cf": 0.7, "exec_fail_cf": 0.04999999999999999, "cf_n": 75, "cf_div_agree": 0.8533333333333334}
