@@ -498,7 +498,12 @@ def main():
     rng = np.random.RandomState(args.seed + 999)
     demos_path = args.demos or f"data/demos_{args.task}_{args.variant}.pt"
     bc_dir = args.bc_dir or f"checkpoints/{args.task}_{args.variant}_seed{args.seed}"
-    sup_suffix = "_vlm" if args.lang_supervisor == "vlm" else ""
+    if args.lang_supervisor == "vlm":
+        sup_suffix = "_vlm"
+    elif args.oracle_noise > 0.0:
+        sup_suffix = f"_noise{args.oracle_noise:g}"
+    else:
+        sup_suffix = ""
     out_dir = args.out_dir or (
         f"results/{args.task}_{args.variant}/{args.channel}{sup_suffix}_lam{args.lam:g}_B{args.budget:g}/seed{args.seed}"
     )
