@@ -20,8 +20,12 @@ ROUTE_ACTIONS = ("switch", "confirm", "escalate")
 
 
 def channel_key(row: dict) -> str:
-    """Channel name, tagged with supervisor/noise (e.g. lang@p0.2, lang@vlm)."""
+    """Channel name, tagged with supervisor/noise (e.g. lang@p0.2, lang@vlm, lang@vlm_grip)."""
     sup = str(row.get("supervisor") or "oracle").strip()
+    if sup.startswith("vlm_grip"):
+        return f"{row['channel']}@vlm_grip"
+    if sup.startswith("vlm_held"):
+        return f"{row['channel']}@vlm_held"
     if sup.startswith("vlm"):
         return f"{row['channel']}@vlm"
     noise = float(row.get("oracle_noise") or 0.0)
@@ -39,7 +43,7 @@ def noise_of(ch: str) -> float:
 
 
 def is_vlm_channel(ch: str) -> bool:
-    return ch.endswith("@vlm")
+    return "@vlm" in ch
 
 
 def iqm(values: np.ndarray) -> float:
@@ -627,7 +631,18 @@ def main():
 def plot_vlm_comparison(summary_by_key: dict, out_dir: str):
     """Bar comparison of BC, Oracle, VLM, and ACT across (task, lam, budget)."""
     settings = sorted({(k[0], k[2], k[3]) for k in summary_by_key if is_vlm_channel(k[4])})
-    compare = ("bc", "lang", "lang@vlm", "route", "route@vlm", "act")
+    compare = (
+        "bc",
+        "lang",
+        "lang@vlm",
+        "lang@vlm_grip",
+        "lang@vlm_held",
+        "route",
+        "route@vlm",
+        "route@vlm_grip",
+        "route@vlm_held",
+        "act",
+    )
     for task, lam, budget in settings:
         variants = _ordered_variants(
             {k[1] for k in summary_by_key if k[0] == task and k[2] == lam and k[3] == budget}

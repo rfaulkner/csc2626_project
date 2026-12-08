@@ -23,7 +23,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from vlm_expert import DEFAULT_VLM_MODEL, VLMOracle  # noqa: E402
+from vlm_expert import DEFAULT_VLM_MODEL, GRIPPER_HINT_MODES, VLMOracle  # noqa: E402
 
 
 def collect_gated_dataset(
@@ -169,6 +169,7 @@ def evaluate_vlm_on_records(
             vocab=rec["vocab"],
             z_true=rec["z_true"],
             z_learner=rec.get("z_learner", ""),
+            held_color=rec.get("held_true"),
         )
         ok = int(pred == rec["z_true"])
         verb = rec["z_true"].split()[0]
@@ -196,6 +197,7 @@ def evaluate_vlm_on_records(
         "layout": oracle.layout,
         "candidate_scope": oracle.candidate_scope,
         "cot": oracle.cot,
+        "gripper_hint": oracle.gripper_hint,
         **oracle.stats.summary(),
         "by_variant": {},
         "by_verb": {
@@ -210,7 +212,7 @@ def evaluate_vlm_on_records(
     md = [
         f"# Offline VLM Supervisor Benchmark ({oracle.model_id})",
         "",
-        f"- Views: `{','.join(oracle.views)}` (`{oracle.layout}`), scope=`{oracle.candidate_scope}`, cot=`{oracle.cot}`",
+        f"- Views: `{','.join(oracle.views)}` (`{oracle.layout}`), scope=`{oracle.candidate_scope}`, cot=`{oracle.cot}`, gripper_hint=`{oracle.gripper_hint}`",
         f"- Overall accuracy: **{summary['vlm_acc']:.3f}** (implied matched uniform noise p ≈ **{1.0 - summary['vlm_acc']:.3f}**)",
         f"- Parse failure rate: {summary['vlm_parse_fail_rate']:.3f} | Mean latency: **{summary['vlm_mean_latency_s']:.3f}s/query**",
         "",
@@ -287,6 +289,12 @@ def main():
     p.add_argument("--vlm_layout", choices=["stitched", "separate"], default="stitched")
     p.add_argument("--vlm_candidate_scope", choices=["full", "relevant"], default="full")
     p.add_argument("--vlm_cot", action=argparse.BooleanOptionalAction, default=True)
+    p.add_argument(
+        "--vlm_gripper_hint",
+        choices=list(GRIPPER_HINT_MODES),
+        default="none",
+        help="Optional gripper-state hint in VLM prompt: none, binary (closed/empty), or color (held cube color).",
+    )
     p.add_argument("--save_max_images", type=int, default=40)
     p.add_argument("--render_backend", default="auto")
     p.add_argument("--sim_backend", default="physx_cpu")
@@ -334,6 +342,7 @@ def main():
         layout=args.vlm_layout,
         candidate_scope=args.vlm_candidate_scope,
         cot=args.vlm_cot,
+        gripper_hint=args.vlm_gripper_hint,
         device=args.device,
         save_image_dir=os.path.join(args.out_dir, "debug_images") if args.save_max_images > 0 else None,
         save_max_images=args.save_max_images,

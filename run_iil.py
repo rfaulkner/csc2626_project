@@ -459,6 +459,12 @@ def main():
         help="Request brief visual reasoning lines before Choice letter.",
     )
     p.add_argument(
+        "--vlm_gripper_hint",
+        choices=["none", "binary", "color"],
+        default="none",
+        help="Optional proprioceptive gripper hint in VLM prompt (none, binary, color).",
+    )
+    p.add_argument(
         "--vlm_save_images",
         type=int,
         default=20,
@@ -499,7 +505,11 @@ def main():
     demos_path = args.demos or f"data/demos_{args.task}_{args.variant}.pt"
     bc_dir = args.bc_dir or f"checkpoints/{args.task}_{args.variant}_seed{args.seed}"
     if args.lang_supervisor == "vlm":
-        sup_suffix = "_vlm"
+        hint_sfx = (
+            "_grip" if args.vlm_gripper_hint == "binary"
+            else ("_held" if args.vlm_gripper_hint == "color" else "")
+        )
+        sup_suffix = f"_vlm{hint_sfx}"
     elif args.oracle_noise > 0.0:
         sup_suffix = f"_noise{args.oracle_noise:g}"
     else:
@@ -559,6 +569,7 @@ def main():
             layout=args.vlm_layout,
             candidate_scope=args.vlm_candidate_scope,
             cot=args.vlm_cot,
+            gripper_hint=args.vlm_gripper_hint,
             device=args.device,
             save_image_dir=(
                 os.path.join(out_dir, "vlm_debug") if args.vlm_save_images > 0 else None

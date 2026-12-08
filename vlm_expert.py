@@ -28,6 +28,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 DEFAULT_VLM_MODEL = "Qwen/Qwen2.5-VL-7B-Instruct"
+GRIPPER_HINT_MODES: tuple[str, ...] = ("none", "binary", "color")
 VIEW_TITLES: dict[str, str] = {
     "front_view": "FRONT 3/4 VIEW (height & grasp)",
     "top_view": "TOP-DOWN VIEW (layout & bins)",
@@ -122,15 +123,53 @@ def _option_ids(n: int) -> tuple[str, ...]:
     return tuple(str(i + 1) for i in range(n))
 
 
+def format_gripper_hint(
+    gripper_hint: str = "none",
+    held_color: str | None = None,
+) -> str:
+    """Build optional proprioceptive gripper-state hint block for the VLM prompt."""
+    if gripper_hint not in GRIPPER_HINT_MODES:
+        raise ValueError(
+            f"Unknown gripper_hint={gripper_hint!r}; expected one of {GRIPPER_HINT_MODES}"
+        )
+    if gripper_hint == "none":
+        return ""
+    if gripper_hint == "binary":
+        if held_color is not None:
+            return (
+                "Robot proprioception (ground-truth gripper sensor): "
+                "The gripper is CLOSED and currently holding a cube. "
+                "Use the images to identify which colored cube is held; do NOT answer Held: none."
+            )
+        return (
+            "Robot proprioception (ground-truth gripper sensor): "
+            "The gripper is OPEN and EMPTY (not holding any cube). "
+            "Therefore Held MUST be `none`."
+        )
+    # gripper_hint == "color"
+    if held_color is not None:
+        return (
+            f"Robot gripper state (ground-truth): The gripper is currently holding the {held_color} cube. "
+            f"Therefore Held MUST be `{held_color}`."
+        )
+    return (
+        "Robot gripper state (ground-truth): The gripper is EMPTY (not holding any cube). "
+        "Therefore Held MUST be `none`."
+    )
+
+
 def build_vlm_prompt(
     instruction: str,
     candidates: list[str],
     num_views: int = 2,
     cot: bool = True,
+    gripper_hint: str = "none",
+    held_color: str | None = None,
 ) -> str:
-    """Build a structured multiple-choice supervision prompt (zero privileged state)."""
+    """Build a structured multiple-choice supervision prompt."""
     if not candidates:
         raise ValueError("Candidate subgoal list must be non-empty.")
+    hint_block = format_gripper_hint(gripper_hint, held_color)
     opt_ids = _option_ids(len(candidates))
     use_letters = len(candidates) <= len(OPTION_LETTERS)
     options_block = "\n".join(
@@ -146,9 +185,21 @@ def build_vlm_prompt(
         if num_views >= 2
         else "You are given a camera view of the tabletop manipulation scene."
     )
+    if gripper_hint == "none":
+        gripper_rule = (
+            "1. GRIPPER CHECK: Look closely at the two gray Panda gripper fingers. "
+            "A cube is HELD if a colored cube sits pinched between the closed fingers "
+            "(either lifted above the table or grasped tightly at table level). "
+            "If the fingers are open/empty with only empty space between them, Held is `none`."
+        )
+    else:
+        gripper_rule = (
+            "1. GRIPPER CHECK: Trust the robot gripper sensor/state given above "
+            "(do not override it from visual occlusion between the gripper fingers)."
+        )
     rule_lines = [
         "Decision rules (follow strictly in order):",
-        "1. GRIPPER CHECK: Look closely at the two gray Panda gripper fingers. A cube is HELD if a colored cube sits pinched between the closed fingers (either lifted above the table or grasped tightly at table level). If the fingers are open/empty with only empty space between them, Held is `none`.",
+        gripper_rule,
         "2. STEP 1 CHECK: Look carefully at BOTH views to check whether Step 1 of the instruction is ALREADY completed (its cube is resting squarely on top of its target cube or inside its target colored bin, and released from the gripper).",
         "3. ACTIVE STEP: Work on Step 1 if Step 1 is NOT done; otherwise move on to Step 2.",
     ]
@@ -180,10 +231,11 @@ def build_vlm_prompt(
     else:
         fmt = f"Respond with ONLY one line:\nChoice: <{choice_spec}>"
 
+    hint_section = f"\n\n{hint_block}" if hint_block else ""
     return (
         f"You are supervising a Panda robot arm on a tabletop task.\n"
         f"{view_desc}\n\n"
-        f'Task instruction: "{instruction}"\n\n'
+        f'Task instruction: "{instruction}"{hint_section}\n\n'
         f"{rules}\n\n"
         f"Valid next subgoals:\n{options_block}\n\n"
         f"{fmt}"
@@ -529,17 +581,23 @@ class VLMOracle:
         layout: str = "stitched",
         candidate_scope: str = "full",
         cot: bool = True,
+        gripper_hint: str = "none",
         max_new_tokens: int = 112,
         device: str | None = None,
         save_image_dir: str | None = None,
         save_max_images: int = 20,
     ):
+        if gripper_hint not in GRIPPER_HINT_MODES:
+            raise ValueError(
+                f"Unknown gripper_hint={gripper_hint!r}; expected one of {GRIPPER_HINT_MODES}"
+            )
         self.vocab = list(vocab)
         self.model_id = model_id
         self.views = tuple(views)
         self.layout = layout
         self.candidate_scope = candidate_scope
         self.cot = bool(cot)
+        self.gripper_hint = gripper_hint
         self.save_image_dir = save_image_dir
         self.save_max_images = int(save_max_images)
         self.stats = VLMStats()
@@ -566,6 +624,10 @@ class VLMOracle:
     @property
     def tag(self) -> str:
         short = self.model_id.split("/")[-1]
+        if self.gripper_hint == "binary":
+            return f"vlm_grip:{short}"
+        if self.gripper_hint == "color":
+            return f"vlm_held:{short}"
         return f"vlm:{short}"
 
     def query_from_views(
@@ -575,12 +637,18 @@ class VLMOracle:
         vocab: list[str] | None = None,
         z_true: str | None = None,
         z_learner: str = "",
+        held_color: str | None = None,
     ) -> str:
         cand_vocab = list(vocab) if vocab is not None else self.vocab
         candidates = select_candidates(cand_vocab, instruction, scope=self.candidate_scope)
         images = compose_views_image(views, view_order=self.views, layout=self.layout)
         prompt = build_vlm_prompt(
-            instruction, candidates, num_views=len(self.views), cot=self.cot
+            instruction,
+            candidates,
+            num_views=len(self.views),
+            cot=self.cot,
+            gripper_hint=self.gripper_hint,
+            held_color=held_color,
         )
         res = self.backend.predict(images, prompt, candidates)
         pred = str(res["subgoal"])
@@ -625,10 +693,12 @@ class VLMOracle:
         u = env.unwrapped
         views = u.render_views(self.views)
         z_true, _ = u.oracle_subgoal()
+        held_color = u.grasped_color() if hasattr(u, "grasped_color") else None
         return self.query_from_views(
             views=views,
             instruction=u.instruction,
             vocab=list(u.vocab),
             z_true=z_true,
             z_learner=z_learner,
+            held_color=held_color,
         )

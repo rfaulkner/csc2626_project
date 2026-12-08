@@ -57,10 +57,11 @@ class _MockBackend:
 
 
 class _MockEnv:
-    def __init__(self, instruction: str, vocab: list[str], z_true: str):
+    def __init__(self, instruction: str, vocab: list[str], z_true: str, held: str | None = None):
         self.instruction = instruction
         self.vocab = vocab
         self._z_true = z_true
+        self._held = held
 
     @property
     def unwrapped(self):
@@ -68,6 +69,9 @@ class _MockEnv:
 
     def oracle_subgoal(self):
         return self._z_true, "<none>"
+
+    def grasped_color(self):
+        return self._held
 
     def render_views(self, views=("front_view", "top_view")):
         out = {}
@@ -240,6 +244,50 @@ class VLMExpertTest(unittest.TestCase):
         self.assertEqual(content[0]["type"], "image_url")
         self.assertTrue(content[0]["image_url"]["url"].startswith("data:image/png;base64,"))
         self.assertEqual(content[1], {"type": "text", "text": "hello"})
+
+    def test_gripper_hint_modes_and_tags(self):
+        ins = "stack red on green, then blue on red"
+        p_none = build_vlm_prompt(ins, STACK_VOCAB, gripper_hint="none", held_color="red")
+        self.assertNotIn("Robot proprioception", p_none)
+        self.assertNotIn("Robot gripper state", p_none)
+
+        p_bin_held = build_vlm_prompt(ins, STACK_VOCAB, gripper_hint="binary", held_color="red")
+        self.assertIn("CLOSED and currently holding a cube", p_bin_held)
+        self.assertNotIn("holding the red cube", p_bin_held)
+
+        p_bin_empty = build_vlm_prompt(ins, STACK_VOCAB, gripper_hint="binary", held_color=None)
+        self.assertIn("OPEN and EMPTY", p_bin_empty)
+
+        p_col_held = build_vlm_prompt(ins, STACK_VOCAB, gripper_hint="color", held_color="red")
+        self.assertIn("holding the red cube", p_col_held)
+        self.assertIn("Held MUST be `red`", p_col_held)
+
+        p_col_empty = build_vlm_prompt(ins, STACK_VOCAB, gripper_hint="color", held_color=None)
+        self.assertIn("EMPTY (not holding any cube)", p_col_empty)
+
+        be = _MockBackend(["Held: red\nStep1Done: no\nNextSubgoal: stack red on green\nChoice: E"])
+        o_none = VLMOracle(STACK_VOCAB, backend=be, gripper_hint="none")
+        o_bin = VLMOracle(STACK_VOCAB, backend=be, gripper_hint="binary")
+        o_col = VLMOracle(STACK_VOCAB, backend=be, gripper_hint="color")
+        self.assertEqual(o_none.tag, "vlm:Qwen2.5-VL-7B-Instruct")
+        self.assertEqual(o_bin.tag, "vlm_grip:Qwen2.5-VL-7B-Instruct")
+        self.assertEqual(o_col.tag, "vlm_held:Qwen2.5-VL-7B-Instruct")
+
+        env = _MockEnv(ins, STACK_VOCAB, z_true="stack red on green", held="red")
+        self.assertEqual(o_col.query(env), "stack red on green")
+
+        import plot_results
+
+        self.assertEqual(
+            plot_results.channel_key({"channel": "route", "supervisor": o_bin.tag, "oracle_noise": "0"}),
+            "route@vlm_grip",
+        )
+        self.assertEqual(
+            plot_results.channel_key({"channel": "lang", "supervisor": o_col.tag, "oracle_noise": "0"}),
+            "lang@vlm_held",
+        )
+        self.assertTrue(plot_results.is_vlm_channel("route@vlm_grip"))
+        self.assertTrue(plot_results.is_vlm_channel("lang@vlm_held"))
 
 
 if __name__ == "__main__":
