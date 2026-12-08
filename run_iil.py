@@ -23,13 +23,84 @@ from train_bc import (
     unpack_demo_datasets,
 )
 
-CHANNELS = ("bc", "lang", "act", "act_label", "random_lang", "random_act", "route")
-# Channels whose first payment on a query is a cost-1 language label.
-LANG_FIRST = ("lang", "random_lang", "route")
+CHANNELS = (
+    "bc", "lang", "act", "act_label", "random_lang", "random_act", "route",
+    "route_oracle", "route_learned",
+)
+# Channels whose cheapest response to a query is a cost-1 language label.
+LANG_FIRST = ("lang", "random_lang", "route", "route_oracle", "route_learned")
+# One-shot routers: each query goes to LANG or to ACT, never both.
+ROUTERS = ("route_oracle", "route_learned")
 EVENT_FIELDS = (
     "round", "episode", "step", "u_h", "u_l", "gate_h", "gate_l",
-    "z_learner", "z_true", "z_answer", "action", "k_steps", "cost",
+    "z_learner", "z_true", "z_answer", "action", "k_steps", "cost", "router_p",
 )
+
+
+class LearnedRouter:
+    """Logistic regression for P(learner subgoal is wrong | features at query time).
+
+    Every answered query reveals z* (a language answer states it, and a takeover
+    executes it), so each query yields a label for free. The router is refit
+    between rounds on all past queries; until the first fit, route_learned
+    falls back to the language-first cascade (ROUTE) to collect labels.
+    """
+
+    def __init__(self, l2: float = 1.0):
+        self.l2 = l2
+        self.xs: list[np.ndarray] = []
+        self.ys: list[float] = []
+        self.w: np.ndarray | None = None
+        self.const = 0.5
+        self.mu = None
+        self.sd = None
+
+    @staticmethod
+    def features(u_h, u_l, gate, active_z, step, max_steps) -> np.ndarray:
+        verb = active_z.split()[0] if active_z else ""
+        place = 1.0 if verb in ("put", "stack") else 0.0
+        h = float(u_h) / max(gate.tau_h, 1e-8)
+        lo = float(u_l) / max(gate.tau_l, 1e-8)
+        return np.array([
+            h, lo, float(gate.query_high(u_h)), float(gate.query_low(u_l)),
+            place, step / max(max_steps, 1), place * h, place * lo,
+        ])
+
+    @property
+    def ready(self) -> bool:
+        return len(self.ys) > 0
+
+    def add(self, x: np.ndarray, y: bool):
+        self.xs.append(x)
+        self.ys.append(float(y))
+
+    def fit(self):
+        if not self.ys:
+            return
+        y = np.array(self.ys)
+        if y.min() == y.max():
+            self.w, self.const = None, float(y.mean())
+            return
+        x = np.stack(self.xs)
+        self.mu, self.sd = x.mean(0), x.std(0) + 1e-6
+        z = np.hstack([np.ones((len(x), 1)), (x - self.mu) / self.sd])
+        reg = np.eye(z.shape[1]) * self.l2
+        reg[0, 0] = 0.0
+        w = np.zeros(z.shape[1])
+        for _ in range(100):  # Newton steps with a ridge penalty
+            p = 1.0 / (1.0 + np.exp(-np.clip(z @ w, -30, 30)))
+            hess = z.T @ (z * (p * (1 - p))[:, None]) + reg
+            step = np.linalg.solve(hess, z.T @ (p - y) + reg @ w)
+            w -= step
+            if np.abs(step).max() < 1e-6:
+                break
+        self.w = w
+
+    def prob(self, x: np.ndarray) -> float:
+        if self.w is None:
+            return self.const
+        z = np.concatenate([[1.0], (x - self.mu) / self.sd])
+        return float(1.0 / (1.0 + np.exp(-np.clip(z @ self.w, -30, 30))))
 
 
 def counterfactual_would_fail(
@@ -149,6 +220,7 @@ def run_interaction_round(
     rng: np.random.RandomState,
     pace: bool = True,
     sticky_lang: bool = True,
+    router: LearnedRouter | None = None,
 ) -> dict[str, float]:
     """Collect one round of interactive rollouts and aggregate supervision into Dh/Dl."""
     u = env.unwrapped
@@ -161,6 +233,10 @@ def run_interaction_round(
     new_dl_s, new_dl_z, new_dl_chunks = [], [], []
     events: list[dict] = []
 
+    if channel == "route_learned" and (router is None or not router.ready):
+        mode = "route"  # bootstrap round: the cascade labels every query
+    else:
+        mode = channel
     min_tk_steps = agent.exec_steps if lam > 0.0 else 0
     min_takeover_cost = 1.0 + lam * min_tk_steps
 
@@ -242,6 +318,9 @@ def run_interaction_round(
                 }
                 spent_before = spent
                 takeover_z: str | None = None
+                if router is not None:
+                    x_route = LearnedRouter.features(u_h, u_l, gate, active_z, steps, max_steps)
+                    router.add(x_route, z_true != active_z)
                 if channel in ("lang", "random_lang"):
                     z_star = lang_oracle.query(env)
                     spent += 1.0
@@ -252,7 +331,30 @@ def run_interaction_round(
                     if sticky_lang:
                         forced_z = z_star
                         forced_steps = 0
-                elif channel == "route":
+                elif mode in ROUTERS:
+                    # One-shot routing: pick LANG or ACT before asking, pay for one.
+                    # route_oracle knows whether the subgoal is wrong (upper bound);
+                    # route_learned predicts it from features at query time.
+                    if mode == "route_oracle":
+                        p_wrong = 1.0 if z_true != active_z else 0.0
+                    else:
+                        p_wrong = router.prob(x_route)
+                    event["router_p"] = round(p_wrong, 4)
+                    can_takeover = spent + min_takeover_cost <= ep_budget_cap + 1e-9
+                    if p_wrong >= 0.5 or not can_takeover:
+                        z_star = lang_oracle.query(env)
+                        spent += 1.0
+                        add_label(state, prev_z, z_star)
+                        event.update(z_answer=z_star, action="lang")
+                        active_z = z_star
+                        chunk = agent.sample_chunk(state, active_z)
+                        if sticky_lang:
+                            forced_z = z_star
+                            forced_steps = 0
+                    else:
+                        event["action"] = "takeover"
+                        takeover_z = z_true
+                elif mode == "route":
                     # Language-first routing: always ask for z* (cost 1, label -> D_h).
                     # z* != z means a semantic error, so switch as in LANG. If z* == z
                     # but pi_l is still uncertain, language has ruled out a semantic
@@ -459,6 +561,7 @@ def main():
         agent.vocab, noise_p=args.oracle_noise, seed=args.seed + 77
     )
     act_expert = ScriptedPickPlaceExpert()
+    router = LearnedRouter() if args.channel == "route_learned" else None
     fields = [
         "task",
         "variant",
@@ -548,7 +651,10 @@ def main():
                 rng=rng,
                 pace=args.pace,
                 sticky_lang=args.sticky_lang,
+                router=router,
             )
+            if router is not None:
+                router.fit()
             cum_cost += r_stats["round_cost"]
             total_queries += int(r_stats["queries"])
             all_events.extend({"round": r, **e} for e in r_stats["events"])
