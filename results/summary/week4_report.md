@@ -216,6 +216,14 @@ label and Sem (lang-fix) the oracle-pi_h counterfactual from attribution.py.
 | sort | exec | LANG@VLM | 0.05 | 100 | 3 | 0.200 | 0.200 [0.120, 0.310] | 0.319 | 0.63 | 0.17 | 0.39 | 0.51 | 0.59 |
 | sort | exec | LANG@VLM | 0.1 | 100 | 3 | 0.200 | 0.200 [0.120, 0.310] | 0.319 | 0.63 | 0.17 | 0.39 | 0.51 | 0.59 |
 | sort | exec | LANG@VLM | 0.2 | 100 | 3 | 0.200 | 0.200 [0.120, 0.310] | 0.319 | 0.63 | 0.17 | 0.39 | 0.51 | 0.59 |
+| sort | exec | LANG@VLM_GRIP | 0 | 100 | 3 | 0.317 | 0.317 [0.280, 0.350] | 0.490 | 0.39 | 0.29 | 0.25 | 0.36 | 0.52 |
+| sort | exec | LANG@VLM_GRIP | 0.05 | 100 | 3 | 0.317 | 0.317 [0.280, 0.350] | 0.490 | 0.39 | 0.29 | 0.25 | 0.36 | 0.52 |
+| sort | exec | LANG@VLM_GRIP | 0.1 | 100 | 3 | 0.317 | 0.317 [0.280, 0.350] | 0.490 | 0.39 | 0.29 | 0.25 | 0.36 | 0.52 |
+| sort | exec | LANG@VLM_GRIP | 0.2 | 100 | 3 | 0.317 | 0.317 [0.280, 0.350] | 0.490 | 0.39 | 0.29 | 0.25 | 0.36 | 0.52 |
+| sort | exec | LANG@VLM_HELD | 0 | 100 | 3 | 0.343 | 0.343 [0.320, 0.380] | 0.458 | 0.42 | 0.24 | 0.26 | 0.35 | 0.49 |
+| sort | exec | LANG@VLM_HELD | 0.05 | 100 | 3 | 0.343 | 0.343 [0.320, 0.380] | 0.458 | 0.42 | 0.24 | 0.26 | 0.35 | 0.49 |
+| sort | exec | LANG@VLM_HELD | 0.1 | 100 | 3 | 0.343 | 0.343 [0.320, 0.380] | 0.458 | 0.42 | 0.24 | 0.26 | 0.35 | 0.49 |
+| sort | exec | LANG@VLM_HELD | 0.2 | 100 | 3 | 0.343 | 0.343 [0.320, 0.380] | 0.458 | 0.42 | 0.24 | 0.26 | 0.35 | 0.49 |
 | sort | exec | RANDOM_ACT | 0 | 25 | 5 | 0.750 | 0.742 [0.720, 0.756] | 0.701 | 0.13 | 0.13 | 0.00 | 0.05 | 0.38 |
 | sort | exec | RANDOM_ACT | 0 | 100 | 5 | 0.803 | 0.808 [0.774, 0.842] | 0.793 | 0.06 | 0.13 | 0.00 | 0.04 | 0.29 |
 | sort | exec | RANDOM_ACT | 0.05 | 100 | 5 | 0.700 | 0.694 [0.616, 0.770] | 0.700 | 0.15 | 0.16 | 0.00 | 0.07 | 0.34 |
@@ -238,6 +246,8 @@ label and Sem (lang-fix) the oracle-pi_h counterfactual from attribution.py.
 | sort | exec | ROUTE@P0.5 | 0.1 | 100 | 5 | 0.467 | 0.496 [0.406, 0.612] | 0.591 | 0.38 | 0.13 | 0.21 | 0.25 | 0.48 |
 | sort | exec | ROUTE@VLM | 0 | 100 | 3 | 0.200 | 0.200 [0.120, 0.280] | 0.424 | 0.49 | 0.31 | 0.28 | 0.55 | 0.45 |
 | sort | exec | ROUTE@VLM | 0.1 | 100 | 3 | 0.253 | 0.253 [0.200, 0.310] | 0.440 | 0.50 | 0.25 | 0.23 | 0.45 | 0.47 |
+| sort | exec | ROUTE@VLM_GRIP | 0.1 | 100 | 3 | 0.373 | 0.373 [0.290, 0.510] | 0.524 | 0.39 | 0.23 | 0.26 | 0.37 | 0.41 |
+| sort | exec | ROUTE@VLM_HELD | 0.1 | 100 | 3 | 0.420 | 0.420 [0.230, 0.520] | 0.538 | 0.32 | 0.26 | 0.13 | 0.30 | 0.41 |
 | sort | semantic | ACT | 0 | 25 | 5 | 0.503 | 0.516 [0.450, 0.584] | 0.481 | 0.46 | 0.03 | 0.46 | 0.47 | 0.66 |
 | sort | semantic | ACT | 0 | 100 | 5 | 0.510 | 0.522 [0.478, 0.574] | 0.495 | 0.44 | 0.03 | 0.46 | 0.47 | 0.65 |
 | sort | semantic | ACT | 0 | 300 | 5 | 0.507 | 0.538 [0.494, 0.602] | 0.528 | 0.45 | 0.01 | 0.45 | 0.46 | 0.61 |
@@ -281,6 +291,14 @@ label and Sem (lang-fix) the oracle-pi_h counterfactual from attribution.py.
 | sort | semantic | LANG@VLM | 0.05 | 100 | 3 | 0.233 | 0.233 [0.200, 0.260] | 0.274 | 0.74 | 0.03 | 0.69 | 0.75 | 0.75 |
 | sort | semantic | LANG@VLM | 0.1 | 100 | 3 | 0.233 | 0.233 [0.200, 0.260] | 0.274 | 0.74 | 0.03 | 0.69 | 0.75 | 0.75 |
 | sort | semantic | LANG@VLM | 0.2 | 100 | 3 | 0.233 | 0.233 [0.200, 0.260] | 0.274 | 0.74 | 0.03 | 0.69 | 0.75 | 0.75 |
+| sort | semantic | LANG@VLM_GRIP | 0 | 100 | 3 | 0.457 | 0.457 [0.400, 0.510] | 0.475 | 0.49 | 0.05 | 0.52 | 0.53 | 0.72 |
+| sort | semantic | LANG@VLM_GRIP | 0.05 | 100 | 3 | 0.457 | 0.457 [0.400, 0.510] | 0.475 | 0.49 | 0.05 | 0.52 | 0.53 | 0.72 |
+| sort | semantic | LANG@VLM_GRIP | 0.1 | 100 | 3 | 0.457 | 0.457 [0.400, 0.510] | 0.475 | 0.49 | 0.05 | 0.52 | 0.53 | 0.72 |
+| sort | semantic | LANG@VLM_GRIP | 0.2 | 100 | 3 | 0.457 | 0.457 [0.400, 0.510] | 0.475 | 0.49 | 0.05 | 0.52 | 0.53 | 0.72 |
+| sort | semantic | LANG@VLM_HELD | 0 | 100 | 3 | 0.500 | 0.500 [0.410, 0.570] | 0.464 | 0.48 | 0.02 | 0.41 | 0.49 | 0.72 |
+| sort | semantic | LANG@VLM_HELD | 0.05 | 100 | 3 | 0.500 | 0.500 [0.410, 0.570] | 0.464 | 0.48 | 0.02 | 0.41 | 0.49 | 0.72 |
+| sort | semantic | LANG@VLM_HELD | 0.1 | 100 | 3 | 0.500 | 0.500 [0.410, 0.570] | 0.464 | 0.48 | 0.02 | 0.41 | 0.49 | 0.72 |
+| sort | semantic | LANG@VLM_HELD | 0.2 | 100 | 3 | 0.500 | 0.500 [0.410, 0.570] | 0.464 | 0.48 | 0.02 | 0.41 | 0.49 | 0.72 |
 | sort | semantic | RANDOM_ACT | 0 | 25 | 5 | 0.493 | 0.514 [0.462, 0.586] | 0.475 | 0.46 | 0.03 | 0.46 | 0.47 | 0.57 |
 | sort | semantic | RANDOM_ACT | 0 | 100 | 5 | 0.493 | 0.510 [0.462, 0.574] | 0.486 | 0.45 | 0.04 | 0.47 | 0.48 | 0.56 |
 | sort | semantic | RANDOM_ACT | 0.05 | 100 | 5 | 0.493 | 0.512 [0.462, 0.572] | 0.493 | 0.45 | 0.03 | 0.46 | 0.47 | 0.53 |
@@ -303,6 +321,8 @@ label and Sem (lang-fix) the oracle-pi_h counterfactual from attribution.py.
 | sort | semantic | ROUTE@P0.5 | 0.1 | 100 | 5 | 0.510 | 0.510 [0.460, 0.560] | 0.466 | 0.45 | 0.04 | 0.44 | 0.48 | 0.71 |
 | sort | semantic | ROUTE@VLM | 0 | 100 | 3 | 0.207 | 0.207 [0.180, 0.240] | 0.291 | 0.73 | 0.06 | 0.73 | 0.78 | 0.74 |
 | sort | semantic | ROUTE@VLM | 0.1 | 100 | 3 | 0.243 | 0.243 [0.210, 0.290] | 0.308 | 0.72 | 0.04 | 0.70 | 0.75 | 0.68 |
+| sort | semantic | ROUTE@VLM_GRIP | 0.1 | 100 | 3 | 0.453 | 0.453 [0.420, 0.500] | 0.462 | 0.47 | 0.08 | 0.52 | 0.54 | 0.59 |
+| sort | semantic | ROUTE@VLM_HELD | 0.1 | 100 | 3 | 0.487 | 0.487 [0.440, 0.530] | 0.498 | 0.46 | 0.05 | 0.47 | 0.50 | 0.75 |
 | stack | exec | ACT | 0 | 25 | 5 | 0.447 | 0.458 [0.340, 0.576] | 0.415 | 0.26 | 0.28 | 0.00 | 0.28 | 0.78 |
 | stack | exec | ACT | 0 | 100 | 5 | 0.613 | 0.614 [0.598, 0.628] | 0.587 | 0.22 | 0.17 | 0.00 | 0.17 | 0.63 |
 | stack | exec | ACT | 0 | 300 | 5 | 0.627 | 0.630 [0.616, 0.648] | 0.614 | 0.21 | 0.16 | 0.00 | 0.15 | 0.70 |
@@ -346,6 +366,14 @@ label and Sem (lang-fix) the oracle-pi_h counterfactual from attribution.py.
 | stack | exec | LANG@VLM | 0.05 | 100 | 3 | 0.390 | 0.390 [0.340, 0.450] | 0.381 | 0.47 | 0.14 | 0.17 | 0.37 | 0.69 |
 | stack | exec | LANG@VLM | 0.1 | 100 | 3 | 0.390 | 0.390 [0.340, 0.450] | 0.381 | 0.47 | 0.14 | 0.17 | 0.37 | 0.69 |
 | stack | exec | LANG@VLM | 0.2 | 100 | 3 | 0.390 | 0.390 [0.340, 0.450] | 0.381 | 0.47 | 0.14 | 0.17 | 0.37 | 0.69 |
+| stack | exec | LANG@VLM_GRIP | 0 | 100 | 3 | 0.517 | 0.517 [0.430, 0.660] | 0.444 | 0.30 | 0.18 | 0.12 | 0.26 | 0.63 |
+| stack | exec | LANG@VLM_GRIP | 0.05 | 100 | 3 | 0.517 | 0.517 [0.430, 0.660] | 0.444 | 0.30 | 0.18 | 0.12 | 0.26 | 0.63 |
+| stack | exec | LANG@VLM_GRIP | 0.1 | 100 | 3 | 0.517 | 0.517 [0.430, 0.660] | 0.444 | 0.30 | 0.18 | 0.12 | 0.26 | 0.63 |
+| stack | exec | LANG@VLM_GRIP | 0.2 | 100 | 3 | 0.517 | 0.517 [0.430, 0.660] | 0.444 | 0.30 | 0.18 | 0.12 | 0.26 | 0.63 |
+| stack | exec | LANG@VLM_HELD | 0 | 100 | 3 | 0.437 | 0.437 [0.410, 0.480] | 0.405 | 0.35 | 0.22 | 0.10 | 0.38 | 0.63 |
+| stack | exec | LANG@VLM_HELD | 0.05 | 100 | 3 | 0.437 | 0.437 [0.410, 0.480] | 0.405 | 0.35 | 0.22 | 0.10 | 0.38 | 0.63 |
+| stack | exec | LANG@VLM_HELD | 0.1 | 100 | 3 | 0.437 | 0.437 [0.410, 0.480] | 0.405 | 0.35 | 0.22 | 0.10 | 0.38 | 0.63 |
+| stack | exec | LANG@VLM_HELD | 0.2 | 100 | 3 | 0.437 | 0.437 [0.410, 0.480] | 0.405 | 0.35 | 0.22 | 0.10 | 0.38 | 0.63 |
 | stack | exec | RANDOM_ACT | 0 | 25 | 5 | 0.553 | 0.518 [0.384, 0.622] | 0.469 | 0.23 | 0.25 | 0.00 | 0.25 | 0.51 |
 | stack | exec | RANDOM_ACT | 0 | 100 | 5 | 0.587 | 0.572 [0.490, 0.646] | 0.521 | 0.20 | 0.23 | 0.00 | 0.20 | 0.43 |
 | stack | exec | RANDOM_ACT | 0.05 | 100 | 5 | 0.490 | 0.490 [0.392, 0.594] | 0.496 | 0.26 | 0.25 | 0.00 | 0.22 | 0.47 |
@@ -368,6 +396,8 @@ label and Sem (lang-fix) the oracle-pi_h counterfactual from attribution.py.
 | stack | exec | ROUTE@P0.5 | 0.1 | 100 | 5 | 0.463 | 0.478 [0.404, 0.554] | 0.426 | 0.33 | 0.19 | 0.02 | 0.31 | 0.66 |
 | stack | exec | ROUTE@VLM | 0 | 100 | 3 | 0.460 | 0.460 [0.460, 0.460] | 0.448 | 0.39 | 0.15 | 0.13 | 0.29 | 0.60 |
 | stack | exec | ROUTE@VLM | 0.1 | 100 | 3 | 0.537 | 0.537 [0.500, 0.600] | 0.450 | 0.31 | 0.15 | 0.10 | 0.28 | 0.73 |
+| stack | exec | ROUTE@VLM_GRIP | 0.1 | 100 | 3 | 0.580 | 0.580 [0.550, 0.610] | 0.453 | 0.21 | 0.21 | 0.03 | 0.26 | 0.71 |
+| stack | exec | ROUTE@VLM_HELD | 0.1 | 100 | 3 | 0.600 | 0.600 [0.580, 0.620] | 0.453 | 0.21 | 0.19 | 0.00 | 0.24 | 0.66 |
 | stack | semantic | ACT | 0 | 25 | 5 | 0.453 | 0.442 [0.366, 0.508] | 0.528 | 0.46 | 0.10 | 0.17 | 0.35 | 0.65 |
 | stack | semantic | ACT | 0 | 100 | 5 | 0.413 | 0.418 [0.388, 0.456] | 0.453 | 0.51 | 0.07 | 0.17 | 0.40 | 0.68 |
 | stack | semantic | ACT | 0 | 300 | 5 | 0.370 | 0.370 [0.352, 0.388] | 0.395 | 0.53 | 0.10 | 0.18 | 0.43 | 0.71 |
@@ -411,6 +441,14 @@ label and Sem (lang-fix) the oracle-pi_h counterfactual from attribution.py.
 | stack | semantic | LANG@VLM | 0.05 | 100 | 3 | 0.300 | 0.300 [0.260, 0.350] | 0.440 | 0.67 | 0.03 | 0.46 | 0.50 | 0.62 |
 | stack | semantic | LANG@VLM | 0.1 | 100 | 3 | 0.300 | 0.300 [0.260, 0.350] | 0.440 | 0.67 | 0.03 | 0.46 | 0.50 | 0.62 |
 | stack | semantic | LANG@VLM | 0.2 | 100 | 3 | 0.300 | 0.300 [0.260, 0.350] | 0.440 | 0.67 | 0.03 | 0.46 | 0.50 | 0.62 |
+| stack | semantic | LANG@VLM_GRIP | 0 | 100 | 3 | 0.470 | 0.470 [0.410, 0.570] | 0.553 | 0.42 | 0.11 | 0.25 | 0.35 | 0.66 |
+| stack | semantic | LANG@VLM_GRIP | 0.05 | 100 | 3 | 0.470 | 0.470 [0.410, 0.570] | 0.553 | 0.42 | 0.11 | 0.25 | 0.35 | 0.66 |
+| stack | semantic | LANG@VLM_GRIP | 0.1 | 100 | 3 | 0.470 | 0.470 [0.410, 0.570] | 0.553 | 0.42 | 0.11 | 0.25 | 0.35 | 0.66 |
+| stack | semantic | LANG@VLM_GRIP | 0.2 | 100 | 3 | 0.470 | 0.470 [0.410, 0.570] | 0.553 | 0.42 | 0.11 | 0.25 | 0.35 | 0.66 |
+| stack | semantic | LANG@VLM_HELD | 0 | 100 | 3 | 0.460 | 0.460 [0.390, 0.540] | 0.525 | 0.45 | 0.09 | 0.27 | 0.38 | 0.69 |
+| stack | semantic | LANG@VLM_HELD | 0.05 | 100 | 3 | 0.460 | 0.460 [0.390, 0.540] | 0.525 | 0.45 | 0.09 | 0.27 | 0.38 | 0.69 |
+| stack | semantic | LANG@VLM_HELD | 0.1 | 100 | 3 | 0.460 | 0.460 [0.390, 0.540] | 0.525 | 0.45 | 0.09 | 0.27 | 0.38 | 0.69 |
+| stack | semantic | LANG@VLM_HELD | 0.2 | 100 | 3 | 0.460 | 0.460 [0.390, 0.540] | 0.525 | 0.45 | 0.09 | 0.27 | 0.38 | 0.69 |
 | stack | semantic | RANDOM_ACT | 0 | 25 | 5 | 0.563 | 0.562 [0.496, 0.630] | 0.562 | 0.37 | 0.07 | 0.17 | 0.29 | 0.56 |
 | stack | semantic | RANDOM_ACT | 0 | 100 | 5 | 0.540 | 0.528 [0.486, 0.558] | 0.573 | 0.40 | 0.08 | 0.17 | 0.27 | 0.56 |
 | stack | semantic | RANDOM_ACT | 0.05 | 100 | 5 | 0.557 | 0.552 [0.500, 0.604] | 0.554 | 0.38 | 0.07 | 0.17 | 0.27 | 0.47 |
@@ -433,6 +471,8 @@ label and Sem (lang-fix) the oracle-pi_h counterfactual from attribution.py.
 | stack | semantic | ROUTE@P0.5 | 0.1 | 100 | 5 | 0.460 | 0.472 [0.414, 0.546] | 0.511 | 0.45 | 0.08 | 0.17 | 0.35 | 0.59 |
 | stack | semantic | ROUTE@VLM | 0 | 100 | 3 | 0.300 | 0.300 [0.240, 0.330] | 0.407 | 0.68 | 0.02 | 0.42 | 0.52 | 0.69 |
 | stack | semantic | ROUTE@VLM | 0.1 | 100 | 3 | 0.307 | 0.307 [0.270, 0.380] | 0.432 | 0.66 | 0.04 | 0.37 | 0.47 | 0.69 |
+| stack | semantic | ROUTE@VLM_GRIP | 0.1 | 100 | 3 | 0.470 | 0.470 [0.460, 0.490] | 0.531 | 0.46 | 0.07 | 0.28 | 0.38 | 0.68 |
+| stack | semantic | ROUTE@VLM_HELD | 0.1 | 100 | 3 | 0.407 | 0.407 [0.280, 0.510] | 0.542 | 0.48 | 0.11 | 0.17 | 0.44 | 0.64 |
 
 ## Welch's t-Tests (LANG vs ACT)
 
@@ -597,6 +637,8 @@ holding (missed grasp or drop, stale previous-subgoal memory).
 | sort | exec | ROUTE@P0.5 | 0.1 | 100 | 278 | 0.56 | 0.19 | 0.26 | 0.13 | 0.17 |
 | sort | exec | ROUTE@VLM | 0 | 100 | 211 | 0.52 | 0.07 | 0.41 | 0.17 | 0.16 |
 | sort | exec | ROUTE@VLM | 0.1 | 100 | 139 | 0.55 | 0.09 | 0.35 | 0.07 | 0.09 |
+| sort | exec | ROUTE@VLM_GRIP | 0.1 | 100 | 142 | 0.49 | 0.13 | 0.37 | 0.10 | 0.14 |
+| sort | exec | ROUTE@VLM_HELD | 0.1 | 100 | 134 | 0.43 | 0.14 | 0.43 | 0.07 | 0.11 |
 | sort | semantic | ROUTE | 0 | 25 | 101 | 0.44 | 0.39 | 0.18 | 0.44 | 0.27 |
 | sort | semantic | ROUTE | 0 | 100 | 404 | 0.39 | 0.41 | 0.21 | 0.39 | 0.25 |
 | sort | semantic | ROUTE | 0 | 300 | 980 | 0.32 | 0.50 | 0.18 | 0.32 | 0.30 |
@@ -609,6 +651,8 @@ holding (missed grasp or drop, stale previous-subgoal memory).
 | sort | semantic | ROUTE@P0.5 | 0.1 | 100 | 367 | 0.72 | 0.16 | 0.12 | 0.50 | 0.17 |
 | sort | semantic | ROUTE@VLM | 0 | 100 | 267 | 0.69 | 0.24 | 0.07 | 0.61 | 0.20 |
 | sort | semantic | ROUTE@VLM | 0.1 | 100 | 214 | 0.62 | 0.27 | 0.11 | 0.64 | 0.17 |
+| sort | semantic | ROUTE@VLM_GRIP | 0.1 | 100 | 236 | 0.67 | 0.24 | 0.09 | 0.55 | 0.21 |
+| sort | semantic | ROUTE@VLM_HELD | 0.1 | 100 | 253 | 0.60 | 0.34 | 0.06 | 0.48 | 0.16 |
 | stack | exec | ROUTE | 0 | 25 | 89 | 0.47 | 0.17 | 0.36 | 0.47 | 0.95 |
 | stack | exec | ROUTE | 0 | 100 | 330 | 0.43 | 0.19 | 0.38 | 0.43 | 0.87 |
 | stack | exec | ROUTE | 0 | 300 | 839 | 0.30 | 0.36 | 0.35 | 0.30 | 0.81 |
@@ -621,6 +665,8 @@ holding (missed grasp or drop, stale previous-subgoal memory).
 | stack | exec | ROUTE@P0.5 | 0.1 | 100 | 328 | 0.72 | 0.13 | 0.14 | 0.45 | 0.57 |
 | stack | exec | ROUTE@VLM | 0 | 100 | 201 | 0.53 | 0.10 | 0.37 | 0.41 | 0.66 |
 | stack | exec | ROUTE@VLM | 0.1 | 100 | 152 | 0.61 | 0.16 | 0.23 | 0.50 | 0.73 |
+| stack | exec | ROUTE@VLM_GRIP | 0.1 | 100 | 153 | 0.59 | 0.14 | 0.27 | 0.46 | 0.73 |
+| stack | exec | ROUTE@VLM_HELD | 0.1 | 100 | 147 | 0.51 | 0.17 | 0.32 | 0.45 | 0.79 |
 | stack | semantic | ROUTE | 0 | 25 | 115 | 0.57 | 0.38 | 0.04 | 0.57 | 0.58 |
 | stack | semantic | ROUTE | 0 | 100 | 443 | 0.44 | 0.44 | 0.12 | 0.44 | 0.59 |
 | stack | semantic | ROUTE | 0 | 300 | 1232 | 0.26 | 0.65 | 0.09 | 0.26 | 0.65 |
@@ -633,6 +679,8 @@ holding (missed grasp or drop, stale previous-subgoal memory).
 | stack | semantic | ROUTE@P0.5 | 0.1 | 100 | 440 | 0.71 | 0.25 | 0.04 | 0.47 | 0.36 |
 | stack | semantic | ROUTE@VLM | 0 | 100 | 281 | 0.72 | 0.23 | 0.06 | 0.56 | 0.23 |
 | stack | semantic | ROUTE@VLM | 0.1 | 100 | 256 | 0.75 | 0.20 | 0.05 | 0.58 | 0.25 |
+| stack | semantic | ROUTE@VLM_GRIP | 0.1 | 100 | 227 | 0.69 | 0.22 | 0.09 | 0.49 | 0.29 |
+| stack | semantic | ROUTE@VLM_HELD | 0.1 | 100 | 232 | 0.66 | 0.24 | 0.11 | 0.49 | 0.34 |
 
 ## Query timing within a round
 
@@ -768,6 +816,8 @@ last queried episode (0-based). Early = fraction of queries in the first quarter
 | sort | exec | LANG@P0.3 | 0 | 100 | 16.8 | 18.8 | 0.25 |
 | sort | exec | LANG@P0.5 | 0 | 100 | 17.7 | 18.9 | 0.24 |
 | sort | exec | LANG@VLM | 0 | 100 | 18.2 | 19.0 | 0.24 |
+| sort | exec | LANG@VLM_GRIP | 0 | 100 | 18.0 | 19.0 | 0.23 |
+| sort | exec | LANG@VLM_HELD | 0 | 100 | 17.9 | 18.9 | 0.24 |
 | sort | exec | RANDOM_ACT | 0 | 25 | 4.9 | 18.5 | 0.21 |
 | sort | exec | RANDOM_ACT | 0 | 100 | 18.7 | 18.9 | 0.24 |
 | sort | exec | RANDOM_ACT | 0.05 | 100 | 9.0 | 18.4 | 0.24 |
@@ -787,6 +837,8 @@ last queried episode (0-based). Early = fraction of queries in the first quarter
 | sort | exec | ROUTE@P0.5 | 0.1 | 100 | 10.2 | 17.9 | 0.29 |
 | sort | exec | ROUTE@VLM | 0 | 100 | 13.1 | 18.8 | 0.27 |
 | sort | exec | ROUTE@VLM | 0.1 | 100 | 8.9 | 18.3 | 0.27 |
+| sort | exec | ROUTE@VLM_GRIP | 0.1 | 100 | 8.6 | 18.1 | 0.30 |
+| sort | exec | ROUTE@VLM_HELD | 0.1 | 100 | 8.2 | 17.9 | 0.26 |
 | sort | semantic | ACT | 0 | 25 | 4.8 | 18.2 | 0.20 |
 | sort | semantic | ACT | 0 | 100 | 17.0 | 18.7 | 0.24 |
 | sort | semantic | ACT | 0 | 300 | 17.1 | 18.8 | 0.23 |
@@ -806,6 +858,8 @@ last queried episode (0-based). Early = fraction of queries in the first quarter
 | sort | semantic | LANG@P0.3 | 0 | 100 | 15.8 | 18.8 | 0.24 |
 | sort | semantic | LANG@P0.5 | 0 | 100 | 16.8 | 18.8 | 0.24 |
 | sort | semantic | LANG@VLM | 0 | 100 | 15.8 | 18.7 | 0.24 |
+| sort | semantic | LANG@VLM_GRIP | 0 | 100 | 15.3 | 18.7 | 0.24 |
+| sort | semantic | LANG@VLM_HELD | 0 | 100 | 14.7 | 18.6 | 0.22 |
 | sort | semantic | RANDOM_ACT | 0 | 25 | 5.0 | 19.0 | 0.20 |
 | sort | semantic | RANDOM_ACT | 0 | 100 | 20.0 | 19.0 | 0.25 |
 | sort | semantic | RANDOM_ACT | 0.05 | 100 | 10.3 | 18.4 | 0.24 |
@@ -825,6 +879,8 @@ last queried episode (0-based). Early = fraction of queries in the first quarter
 | sort | semantic | ROUTE@P0.5 | 0.1 | 100 | 12.9 | 18.5 | 0.23 |
 | sort | semantic | ROUTE@VLM | 0 | 100 | 14.1 | 18.2 | 0.24 |
 | sort | semantic | ROUTE@VLM | 0.1 | 100 | 11.8 | 18.0 | 0.26 |
+| sort | semantic | ROUTE@VLM_GRIP | 0.1 | 100 | 13.3 | 18.1 | 0.24 |
+| sort | semantic | ROUTE@VLM_HELD | 0.1 | 100 | 13.2 | 18.3 | 0.24 |
 | stack | exec | ACT | 0 | 25 | 4.4 | 17.7 | 0.18 |
 | stack | exec | ACT | 0 | 100 | 11.0 | 17.8 | 0.23 |
 | stack | exec | ACT | 0 | 300 | 10.0 | 17.9 | 0.23 |
@@ -844,6 +900,8 @@ last queried episode (0-based). Early = fraction of queries in the first quarter
 | stack | exec | LANG@P0.3 | 0 | 100 | 15.3 | 18.7 | 0.23 |
 | stack | exec | LANG@P0.5 | 0 | 100 | 15.4 | 18.6 | 0.23 |
 | stack | exec | LANG@VLM | 0 | 100 | 15.1 | 18.4 | 0.24 |
+| stack | exec | LANG@VLM_GRIP | 0 | 100 | 15.6 | 18.8 | 0.24 |
+| stack | exec | LANG@VLM_HELD | 0 | 100 | 14.6 | 18.6 | 0.24 |
 | stack | exec | RANDOM_ACT | 0 | 25 | 5.0 | 19.0 | 0.20 |
 | stack | exec | RANDOM_ACT | 0 | 100 | 18.4 | 18.8 | 0.25 |
 | stack | exec | RANDOM_ACT | 0.05 | 100 | 10.0 | 18.4 | 0.24 |
@@ -863,6 +921,8 @@ last queried episode (0-based). Early = fraction of queries in the first quarter
 | stack | exec | ROUTE@P0.5 | 0.1 | 100 | 10.9 | 17.7 | 0.23 |
 | stack | exec | ROUTE@VLM | 0 | 100 | 11.9 | 18.4 | 0.27 |
 | stack | exec | ROUTE@VLM | 0.1 | 100 | 8.3 | 16.9 | 0.30 |
+| stack | exec | ROUTE@VLM_GRIP | 0.1 | 100 | 8.2 | 18.0 | 0.31 |
+| stack | exec | ROUTE@VLM_HELD | 0.1 | 100 | 8.1 | 17.4 | 0.26 |
 | stack | semantic | ACT | 0 | 25 | 4.7 | 18.1 | 0.19 |
 | stack | semantic | ACT | 0 | 100 | 13.7 | 18.2 | 0.24 |
 | stack | semantic | ACT | 0 | 300 | 13.3 | 18.4 | 0.24 |
@@ -882,6 +942,8 @@ last queried episode (0-based). Early = fraction of queries in the first quarter
 | stack | semantic | LANG@P0.3 | 0 | 100 | 16.4 | 18.8 | 0.24 |
 | stack | semantic | LANG@P0.5 | 0 | 100 | 17.1 | 18.8 | 0.24 |
 | stack | semantic | LANG@VLM | 0 | 100 | 16.1 | 18.9 | 0.24 |
+| stack | semantic | LANG@VLM_GRIP | 0 | 100 | 16.5 | 18.9 | 0.24 |
+| stack | semantic | LANG@VLM_HELD | 0 | 100 | 15.7 | 19.0 | 0.23 |
 | stack | semantic | RANDOM_ACT | 0 | 25 | 5.0 | 19.0 | 0.20 |
 | stack | semantic | RANDOM_ACT | 0 | 100 | 20.0 | 19.0 | 0.25 |
 | stack | semantic | RANDOM_ACT | 0.05 | 100 | 10.8 | 18.6 | 0.25 |
@@ -901,6 +963,8 @@ last queried episode (0-based). Early = fraction of queries in the first quarter
 | stack | semantic | ROUTE@P0.5 | 0.1 | 100 | 15.2 | 18.7 | 0.26 |
 | stack | semantic | ROUTE@VLM | 0 | 100 | 14.7 | 18.7 | 0.24 |
 | stack | semantic | ROUTE@VLM | 0.1 | 100 | 13.4 | 18.7 | 0.25 |
+| stack | semantic | ROUTE@VLM_GRIP | 0.1 | 100 | 12.9 | 18.7 | 0.26 |
+| stack | semantic | ROUTE@VLM_HELD | 0.1 | 100 | 13.2 | 18.3 | 0.26 |
 
 ## VLM Supervisor Summary
 
@@ -910,23 +974,63 @@ last queried episode (0-based). Early = fraction of queries in the first quarter
 | sort | exec | LANG@VLM | 0.05 | 100 | 3 | 0.200 [0.120, 0.310] | 0.570 | 0.736 |
 | sort | exec | LANG@VLM | 0.1 | 100 | 3 | 0.200 [0.120, 0.310] | 0.570 | 0.776 |
 | sort | exec | LANG@VLM | 0.2 | 100 | 3 | 0.200 [0.120, 0.310] | 0.570 | 0.688 |
+| sort | exec | LANG@VLM_GRIP | 0 | 100 | 3 | 0.317 [0.280, 0.350] | 0.570 | 0.770 |
+| sort | exec | LANG@VLM_GRIP | 0.05 | 100 | 3 | 0.317 [0.280, 0.350] | 0.570 | 0.736 |
+| sort | exec | LANG@VLM_GRIP | 0.1 | 100 | 3 | 0.317 [0.280, 0.350] | 0.570 | 0.776 |
+| sort | exec | LANG@VLM_GRIP | 0.2 | 100 | 3 | 0.317 [0.280, 0.350] | 0.570 | 0.688 |
+| sort | exec | LANG@VLM_HELD | 0 | 100 | 3 | 0.343 [0.320, 0.380] | 0.570 | 0.770 |
+| sort | exec | LANG@VLM_HELD | 0.05 | 100 | 3 | 0.343 [0.320, 0.380] | 0.570 | 0.736 |
+| sort | exec | LANG@VLM_HELD | 0.1 | 100 | 3 | 0.343 [0.320, 0.380] | 0.570 | 0.776 |
+| sort | exec | LANG@VLM_HELD | 0.2 | 100 | 3 | 0.343 [0.320, 0.380] | 0.570 | 0.688 |
 | sort | exec | ROUTE@VLM | 0 | 100 | 3 | 0.200 [0.120, 0.280] | 0.694 | 0.770 |
 | sort | exec | ROUTE@VLM | 0.1 | 100 | 3 | 0.253 [0.200, 0.310] | 0.680 | 0.776 |
+| sort | exec | ROUTE@VLM_GRIP | 0.1 | 100 | 3 | 0.373 [0.290, 0.510] | 0.680 | 0.776 |
+| sort | exec | ROUTE@VLM_HELD | 0.1 | 100 | 3 | 0.420 [0.230, 0.520] | 0.680 | 0.776 |
 | sort | semantic | LANG@VLM | 0 | 100 | 3 | 0.233 [0.200, 0.260] | 0.774 | 0.522 |
 | sort | semantic | LANG@VLM | 0.05 | 100 | 3 | 0.233 [0.200, 0.260] | 0.774 | 0.534 |
 | sort | semantic | LANG@VLM | 0.1 | 100 | 3 | 0.233 [0.200, 0.260] | 0.774 | 0.526 |
 | sort | semantic | LANG@VLM | 0.2 | 100 | 3 | 0.233 [0.200, 0.260] | 0.774 | 0.502 |
+| sort | semantic | LANG@VLM_GRIP | 0 | 100 | 3 | 0.457 [0.400, 0.510] | 0.774 | 0.522 |
+| sort | semantic | LANG@VLM_GRIP | 0.05 | 100 | 3 | 0.457 [0.400, 0.510] | 0.774 | 0.534 |
+| sort | semantic | LANG@VLM_GRIP | 0.1 | 100 | 3 | 0.457 [0.400, 0.510] | 0.774 | 0.526 |
+| sort | semantic | LANG@VLM_GRIP | 0.2 | 100 | 3 | 0.457 [0.400, 0.510] | 0.774 | 0.502 |
+| sort | semantic | LANG@VLM_HELD | 0 | 100 | 3 | 0.500 [0.410, 0.570] | 0.774 | 0.522 |
+| sort | semantic | LANG@VLM_HELD | 0.05 | 100 | 3 | 0.500 [0.410, 0.570] | 0.774 | 0.534 |
+| sort | semantic | LANG@VLM_HELD | 0.1 | 100 | 3 | 0.500 [0.410, 0.570] | 0.774 | 0.526 |
+| sort | semantic | LANG@VLM_HELD | 0.2 | 100 | 3 | 0.500 [0.410, 0.570] | 0.774 | 0.502 |
 | sort | semantic | ROUTE@VLM | 0 | 100 | 3 | 0.207 [0.180, 0.240] | 0.672 | 0.522 |
 | sort | semantic | ROUTE@VLM | 0.1 | 100 | 3 | 0.243 [0.210, 0.290] | 0.614 | 0.526 |
+| sort | semantic | ROUTE@VLM_GRIP | 0.1 | 100 | 3 | 0.453 [0.420, 0.500] | 0.614 | 0.526 |
+| sort | semantic | ROUTE@VLM_HELD | 0.1 | 100 | 3 | 0.487 [0.440, 0.530] | 0.614 | 0.526 |
 | stack | exec | LANG@VLM | 0 | 100 | 3 | 0.390 [0.340, 0.450] | 0.578 | 0.614 |
 | stack | exec | LANG@VLM | 0.05 | 100 | 3 | 0.390 [0.340, 0.450] | 0.578 | 0.628 |
 | stack | exec | LANG@VLM | 0.1 | 100 | 3 | 0.390 [0.340, 0.450] | 0.578 | 0.464 |
 | stack | exec | LANG@VLM | 0.2 | 100 | 3 | 0.390 [0.340, 0.450] | 0.578 | 0.512 |
+| stack | exec | LANG@VLM_GRIP | 0 | 100 | 3 | 0.517 [0.430, 0.660] | 0.578 | 0.614 |
+| stack | exec | LANG@VLM_GRIP | 0.05 | 100 | 3 | 0.517 [0.430, 0.660] | 0.578 | 0.628 |
+| stack | exec | LANG@VLM_GRIP | 0.1 | 100 | 3 | 0.517 [0.430, 0.660] | 0.578 | 0.464 |
+| stack | exec | LANG@VLM_GRIP | 0.2 | 100 | 3 | 0.517 [0.430, 0.660] | 0.578 | 0.512 |
+| stack | exec | LANG@VLM_HELD | 0 | 100 | 3 | 0.437 [0.410, 0.480] | 0.578 | 0.614 |
+| stack | exec | LANG@VLM_HELD | 0.05 | 100 | 3 | 0.437 [0.410, 0.480] | 0.578 | 0.628 |
+| stack | exec | LANG@VLM_HELD | 0.1 | 100 | 3 | 0.437 [0.410, 0.480] | 0.578 | 0.464 |
+| stack | exec | LANG@VLM_HELD | 0.2 | 100 | 3 | 0.437 [0.410, 0.480] | 0.578 | 0.512 |
 | stack | exec | ROUTE@VLM | 0 | 100 | 3 | 0.460 [0.460, 0.460] | 0.574 | 0.614 |
 | stack | exec | ROUTE@VLM | 0.1 | 100 | 3 | 0.537 [0.500, 0.600] | 0.572 | 0.464 |
+| stack | exec | ROUTE@VLM_GRIP | 0.1 | 100 | 3 | 0.580 [0.550, 0.610] | 0.572 | 0.464 |
+| stack | exec | ROUTE@VLM_HELD | 0.1 | 100 | 3 | 0.600 [0.580, 0.620] | 0.572 | 0.464 |
 | stack | semantic | LANG@VLM | 0 | 100 | 3 | 0.300 [0.260, 0.350] | 0.578 | 0.418 |
 | stack | semantic | LANG@VLM | 0.05 | 100 | 3 | 0.300 [0.260, 0.350] | 0.578 | 0.462 |
 | stack | semantic | LANG@VLM | 0.1 | 100 | 3 | 0.300 [0.260, 0.350] | 0.578 | 0.476 |
 | stack | semantic | LANG@VLM | 0.2 | 100 | 3 | 0.300 [0.260, 0.350] | 0.578 | 0.498 |
+| stack | semantic | LANG@VLM_GRIP | 0 | 100 | 3 | 0.470 [0.410, 0.570] | 0.578 | 0.418 |
+| stack | semantic | LANG@VLM_GRIP | 0.05 | 100 | 3 | 0.470 [0.410, 0.570] | 0.578 | 0.462 |
+| stack | semantic | LANG@VLM_GRIP | 0.1 | 100 | 3 | 0.470 [0.410, 0.570] | 0.578 | 0.476 |
+| stack | semantic | LANG@VLM_GRIP | 0.2 | 100 | 3 | 0.470 [0.410, 0.570] | 0.578 | 0.498 |
+| stack | semantic | LANG@VLM_HELD | 0 | 100 | 3 | 0.460 [0.390, 0.540] | 0.578 | 0.418 |
+| stack | semantic | LANG@VLM_HELD | 0.05 | 100 | 3 | 0.460 [0.390, 0.540] | 0.578 | 0.462 |
+| stack | semantic | LANG@VLM_HELD | 0.1 | 100 | 3 | 0.460 [0.390, 0.540] | 0.578 | 0.476 |
+| stack | semantic | LANG@VLM_HELD | 0.2 | 100 | 3 | 0.460 [0.390, 0.540] | 0.578 | 0.498 |
 | stack | semantic | ROUTE@VLM | 0 | 100 | 3 | 0.300 [0.240, 0.330] | 0.552 | 0.418 |
 | stack | semantic | ROUTE@VLM | 0.1 | 100 | 3 | 0.307 [0.270, 0.380] | 0.558 | 0.476 |
+| stack | semantic | ROUTE@VLM_GRIP | 0.1 | 100 | 3 | 0.470 [0.460, 0.490] | 0.558 | 0.476 |
+| stack | semantic | ROUTE@VLM_HELD | 0.1 | 100 | 3 | 0.407 [0.280, 0.510] | 0.558 | 0.476 |

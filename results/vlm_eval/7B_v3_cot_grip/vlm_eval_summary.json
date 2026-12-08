@@ -1,0 +1,116 @@
+{
+  "model": "Qwen/Qwen2.5-VL-7B-Instruct",
+  "views": [
+    "front_view",
+    "top_view"
+  ],
+  "layout": "separate",
+  "candidate_scope": "relevant",
+  "cot": true,
+  "gripper_hint": "binary",
+  "vlm_queries": 200,
+  "vlm_acc": 0.695,
+  "vlm_parse_fail_rate": 0.0,
+  "vlm_mean_latency_s": 0.7472,
+  "by_variant": {
+    "sort/exec": {
+      "n": 50,
+      "acc": 0.6,
+      "implied_noise_p": 0.4,
+      "learner_wrong_frac": 0.18,
+      "acc_on_learner_wrong": 0.1111,
+      "mean_latency_s": 0.6797
+    },
+    "sort/semantic": {
+      "n": 50,
+      "acc": 0.96,
+      "implied_noise_p": 0.04,
+      "learner_wrong_frac": 0.52,
+      "acc_on_learner_wrong": 0.9231,
+      "mean_latency_s": 0.7672
+    },
+    "stack/exec": {
+      "n": 50,
+      "acc": 0.8,
+      "implied_noise_p": 0.2,
+      "learner_wrong_frac": 0.9,
+      "acc_on_learner_wrong": 0.8444,
+      "mean_latency_s": 0.7491
+    },
+    "stack/semantic": {
+      "n": 50,
+      "acc": 0.42,
+      "implied_noise_p": 0.58,
+      "learner_wrong_frac": 0.8,
+      "acc_on_learner_wrong": 0.325,
+      "mean_latency_s": 0.7929
+    }
+  },
+  "by_verb": {
+    "pick": 0.7607,
+    "put": 0.6364,
+    "stack": 0.0667
+  },
+  "top_confusions": [
+    {
+      "z_true": "pick green cube",
+      "z_pred": "pick red cube",
+      "count": 13
+    },
+    {
+      "z_true": "pick yellow cube",
+      "z_pred": "pick red cube",
+      "count": 11
+    },
+    {
+      "z_true": "pick blue cube",
+      "z_pred": "pick red cube",
+      "count": 8
+    },
+    {
+      "z_true": "put green in green bin",
+      "z_pred": "pick red cube",
+      "count": 7
+    },
+    {
+      "z_true": "stack red on green",
+      "z_pred": "pick green cube",
+      "count": 6
+    },
+    {
+      "z_true": "pick red cube",
+      "z_pred": "pick green cube",
+      "count": 5
+    },
+    {
+      "z_true": "stack blue on red",
+      "z_pred": "pick red cube",
+      "count": 3
+    },
+    {
+      "z_true": "stack green on red",
+      "z_pred": "pick red cube",
+      "count": 1
+    },
+    {
+      "z_true": "stack yellow on blue",
+      "z_pred": "pick red cube",
+      "count": 1
+    },
+    {
+      "z_true": "pick yellow cube",
+      "z_pred": "pick blue cube",
+      "count": 1
+    },
+    {
+      "z_true": "stack yellow on blue",
+      "z_pred": "stack blue on red",
+      "count": 1
+    },
+    {
+      "z_true": "stack green on yellow",
+      "z_pred": "pick blue cube",
+      "count": 1
+    }
+  ]
+}
