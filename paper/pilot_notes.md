@@ -607,3 +607,93 @@ the LANG - ACT gap at B=100 from the table above:
   is never semantic. After a drop the learner keeps its stale subgoal, and the oracle points it
   back to the right step. This fits LANG matching ACT there.
 - On sort/exec only 18% are language-fixable, and ACT wins by 0.20.
+
+## One-shot routers vs the cascade (branch `router`, 6ada445; job 9175217)
+
+ROUTE always asks for language first and escalates only when z* = z and the low-level gate fires.
+Two routers pick LANG or ACT per gated query, both on the final checkpoints, B=100, 5 seeds:
+- `route_oracle`: LANG if the learner's subgoal is wrong, else takeover (wrong-subgoal oracle).
+- `route_learned`: round 1 runs the cascade; later rounds use a logistic regression on
+  [u_h/tau_h, u_l/tau_l, gate bits, place verb, step fraction, interactions], refit after every round.
+At lambda 0 a takeover costs 1, the same as a LANG query, so ROUTE's escalation (cost 2) is the only
+price difference. `sweeps/analyze_routers.py`.
+
+Final success at lambda 0 (paired t-test over seeds):
+
+| Variant | LANG | ACT | ROUTE | Oracle router | Learned router |
+|---|---|---|---|---|---|
+| stack/semantic | 0.58 | 0.42 | 0.55 | 0.46 (vs ROUTE p=0.06) | 0.44 (p=0.07) |
+| sort/semantic | 0.77 | 0.52 | 0.67 | 0.59 (p=0.04) | 0.64 (p=0.24) |
+| stack/exec | 0.58 | 0.61 | 0.57 | 0.56 (p=0.63) | 0.62 (p=0.17) |
+| sort/exec | 0.57 | 0.77 | 0.69 | 0.70 (p=0.80) | 0.75 (p=0.02) |
+
+Labels added over rounds 1-5 (mean per seed), D_h / D_l steps:
+
+| Variant | LANG | ACT | ROUTE | Oracle | Learned |
+|---|---|---|---|---|---|
+| stack/semantic | 94 / 0 | 0 / 2547 | 89 / 217 | 43 / 1603 | 62 / 973 |
+| sort/semantic | 94 / 0 | 0 / 2584 | 81 / 308 | 39 / 1386 | 51 / 1032 |
+| stack/exec | 86 / 0 | 0 / 1285 | 66 / 612 | 34 / 1412 | 47 / 1156 |
+| sort/exec | 94 / 0 | 0 / 1723 | 57 / 752 | 12 / 1542 | 26 / 1354 |
+
+- The wrong-subgoal oracle is not a ceiling. On the semantic variants it loses to ROUTE (sort/semantic
+  0.59 vs 0.67) and to LANG (0.59 vs 0.77, p=0.005). It sends the 60% of gated queries whose subgoal
+  is already right to ACT, so it adds half as many high-level labels as ROUTE (39 vs 81). ROUTE's
+  "confirm" answers are labels at states where the high-level policy is uncertain, and they help
+  even though they change no action. Extra takeover data does not help there (ACT is worst).
+- On sort/exec, skipping the language check helps. The learned router reaches 0.75 vs ROUTE 0.69
+  (p=0.019) and is within 0.02 of ACT (0.77, p=0.34). It sends 80% of rounds 2-5 queries to ACT
+  (ROUTE escalates 69% of its queries but pays 2 each, so it gets 32 takeovers per seed vs 62).
+- The learned router matches the oracle's choice on 65-82% of queries (rounds 2-5), rising over
+  rounds (sort/exec 0.73 in round 2 to 0.89 in round 5). It beats the oracle on sort/semantic and
+  both exec variants, again because it sends more queries to LANG.
+- So the right routing target is not "is the subgoal wrong" but which label improves the policy
+  more. Language labels at uncertain states are worth asking for even when the subgoal is right.
+
+Lambda 0.1 (job 9175217) is not a fair test: the routers checked takeover cost against the paced
+per-episode cap while ROUTE escalation checks the round budget, so 40-50% of router queries fell back
+to LANG. Fixed in 7a64cfe (no effect at lambda 0); lambda 0.1 rerun is job 9678993
+-> results_router_l01.
+
+## VLM supervisor vs uniform oracle noise (Ryan d98a895; noise jobs 9174540/9174541)
+
+Same checkpoints (round-0 success identical per seed). VLM runs have 3 seeds; noise runs 5.
+Online error = share of LANG answers with z_answer != z_true. Hints: binary = holding or not,
+color = color of the held cube (Ryan's dirs `_grip` and `_held`). `sweeps/analyze_vlm_vs_noise.py`.
+
+Uniform noise, LANG lambda 0, 5 seeds: p = 0 / 0.1 / 0.2 / 0.3 / 0.5 / 0.8
+
+| Variant | BC | LANG |
+|---|---|---|
+| stack/semantic | 0.52 | .58 / .54 / .51 / .55 / .50 / .41 |
+| sort/semantic | 0.51 | .77 / .67 / .63 / .58 / .49 / .40 |
+| stack/exec | 0.35 | .58 / .58 / .52 / .54 / .47 / .39 |
+| sort/exec | 0.60 | .57 / .53 / .49 / .43 / .34 / .23 |
+
+LANG@VLM (3 seeds) vs LANG with uniform noise at the same error (interpolated, seeds 0-2):
+
+| Variant | Hint | VLM error | LANG@VLM | Uniform, same error | Oracle |
+|---|---|---|---|---|---|
+| stack/semantic | none | 0.89 | 0.30 | 0.44 | 0.59 |
+| | binary | 0.50 | 0.47 | 0.52 | |
+| | color | 0.60 | 0.46 | 0.49 | |
+| sort/semantic | none | 0.82 | 0.23 | 0.40 | 0.75 |
+| | binary | 0.49 | 0.46 | 0.48 | |
+| | color | 0.45 | 0.50 | 0.48 | |
+| stack/exec | none | 0.42 | 0.39 | 0.51 | 0.58 |
+| | binary | 0.26 | 0.52 | 0.54 | |
+| | color | 0.31 | 0.44 | 0.54 | |
+| sort/exec | none | 0.45 | 0.20 | 0.37 | 0.61 |
+| | binary | 0.26 | 0.32 | 0.47 | |
+| | color | 0.25 | 0.34 | 0.48 | |
+
+- Without hints the VLM is worse than uniform noise at the same error on every variant (by
+  0.12-0.17). Its errors are systematic: it answers "pick" on every put/stack state, so the
+  high-level policy learns one consistent wrong label there. Uniform noise spreads errors over
+  several wrong subgoals, so the correct label stays the plurality.
+- Hints cut the put/stack error from 1.00 to 0.32-0.50 (semantic) and 0.00-0.14 (sort/exec).
+  On the semantic variants hinted VLM then matches uniform noise at its error (within 0.05).
+- On the exec variants hinted VLM stays below the uniform curve (sort/exec 0.32-0.34 vs
+  0.47-0.48). The remaining errors are mostly on pick (which cube), again systematic.
+- Uniform noise at p=0.8 drops LANG below BC on stack/semantic (0.41 vs 0.52), sort/semantic
+  (0.40 vs 0.51) and sort/exec (0.23 vs 0.60).
