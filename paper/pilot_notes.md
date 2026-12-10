@@ -651,7 +651,7 @@ Labels added over rounds 1-5 (mean per seed), D_h / D_l steps:
   more. Language labels at uncertain states are worth asking for even when the subgoal is right.
 
 Lambda 0.1 (job 9175217) is not a fair test: the routers checked takeover cost against the paced
-per-episode cap while ROUTE escalation checks the round budget, so 40-50% of router queries fell back
+per-episode cap while ROUTE escalation checks the round budget, so 37-51% of router queries fell back
 to LANG. Fixed in 7a64cfe (no effect at lambda 0); lambda 0.1 rerun is job 9678993
 -> results_router_l01.
 
