@@ -340,7 +340,7 @@ def run_interaction_round(
                     else:
                         p_wrong = router.prob(x_route)
                     event["router_p"] = round(p_wrong, 4)
-                    can_takeover = spent + min_takeover_cost <= ep_budget_cap + 1e-9
+                    can_takeover = spent + min_takeover_cost <= round_budget + 1e-9  # same check as ROUTE escalation
                     if p_wrong >= 0.5 or not can_takeover:
                         z_star = lang_oracle.query(env)
                         spent += 1.0
